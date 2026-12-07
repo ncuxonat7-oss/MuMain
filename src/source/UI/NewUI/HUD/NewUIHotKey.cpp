@@ -344,15 +344,8 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
         return false;
     }
 #endif // PBG_ADD_INGAMESHOP_UI_MAINFRAME
-    else if (SEASON3B::IsPress('B'))
-    {
-        if (!g_pNewUIGensRanking->SetGensInfo())
-            return false;
-
-        g_pNewUISystem->Toggle(SEASON3B::INTERFACE_GENSRANKING);
-        PlayBuffer(SOUND_CLICK01);
-        return false;
-    }
+    // 'B' is reserved for the Jewel Bank. Gens is being retired; its ranking window stays
+    // reachable from the window menu only, so no build can fall back to Gens on 'B'.
     else if (SEASON3B::IsPress(VK_HOME) && !g_pChatInputBox->HaveFocus())
     {
         MUHelper::g_MuHelper.Toggle();
