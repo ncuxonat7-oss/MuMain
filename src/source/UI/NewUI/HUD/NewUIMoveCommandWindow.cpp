@@ -239,29 +239,11 @@ DWORD SEASON3B::CNewUIMoveCommandWindow::GetMoveCommandKey()
 
 void SEASON3B::CNewUIMoveCommandWindow::SetStrifeMap()
 {
-    std::list<CMoveCommandData::MOVEINFODATA*>::iterator li;
-
-    if (!g_ServerListManager->IsNonPvP())
+    // Equilibrium: Gens is retired, so Vulcanus (move index 42) is no longer a Gens battle
+    // zone. Without this, characters outside a Gens could not pick it in the move window.
+    for (auto* moveInfo : m_listMoveInfoData)
     {
-        int anStrifeIndex[1] = { 42 };
-        int i;
-        for (li = m_listMoveInfoData.begin(); li != m_listMoveInfoData.end(); advance(li, 1))
-        {
-            (*li)->_bStrife = false;
-            for (i = 0; i < 1; ++i)
-            {
-                if ((*li)->_ReqInfo.index == anStrifeIndex[i])
-                {
-                    (*li)->_bStrife = true;
-                    break;
-                }
-            }
-        }
-    }
-    else
-    {
-        for (li = m_listMoveInfoData.begin(); li != m_listMoveInfoData.end(); advance(li, 1))
-            (*li)->_bStrife = false;
+        moveInfo->_bStrife = false;
     }
 }
 
