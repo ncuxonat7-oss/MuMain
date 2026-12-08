@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "GameShop/XShopEnglish.h"
 #include "App/Control/ControlTaps.h"
 #include "Core/Utilities/Log/MuLogger.h"
 #include "UI/Chat/Chat.h"
@@ -12808,21 +12809,21 @@ bool ReceiveIGS_BuyItem(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::DatabaseAccessFailed);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::DatabaseAccessFailed);
     }
     break;
     case static_cast<BYTE>(-1):
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::ADatabaseErrorHasOccurred);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::ADatabaseErrorHasOccurred);
     }
     break;
     case 0:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseCompleted, I18N::Game::YourPurchaseHasBeenMade);
+        pMsgBox->Initialize(XShopEnglish::PurchaseCompleted, XShopEnglish::YourPurchaseHasBeenMade);
 
         SocketClient->ToGameServer()->SendCashShopPointInfoRequest();
 
@@ -12834,72 +12835,72 @@ bool ReceiveIGS_BuyItem(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::YouDoNotHaveEnoughWCoinOrPoints);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::YouDoNotHaveEnoughWCoinOrPoints);
     }
     break;
     case 2:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::YouDoNotHaveEnoughSpaceInStorage);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::YouDoNotHaveEnoughSpaceInStorage);
     }
     break;
     case 3:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::ThisItemHasSoldOut);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::ThisItemHasSoldOut);
     }
     break;
     case 4:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::ThisItemIsNotCurrentlyAvailable);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::ThisItemIsNotCurrentlyAvailable);
     }
     break;
     case 5:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::ThisItemIsNoLongerAvailable);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::ThisItemIsNoLongerAvailable);
     }
     break;
     case 6:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::ThisItemCannotBeBought);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::ThisItemCannotBeBought);
     }
     break;
     case 7:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed, I18N::Game::EventItemsCannotBeBought);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed, XShopEnglish::EventItemsCannotBeBought);
     }
     break;
     case 8:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed,
-                            I18N::Game::YouVeExceededTheMaximumNumberOfTimesYouCanPurchaseEventItems);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed,
+                            XShopEnglish::YouVeExceededTheMaximumNumberOfTimesYouCanPurchaseEventItems);
     }
     break;
     case 9:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::PurchaseFailed,
-                            I18N::Game::YouHaveSelectedAnIncorrectWCoinTypePleaseSelectAgain);
+        pMsgBox->Initialize(XShopEnglish::PurchaseFailed,
+                            XShopEnglish::YouHaveSelectedAnIncorrectWCoinTypePleaseSelectAgain);
     }
     break;
     default:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::Error2, I18N::Game::UnknownError);
+        pMsgBox->Initialize(XShopEnglish::Error2, XShopEnglish::UnknownError);
     }
     break;
     }
@@ -12919,21 +12920,21 @@ bool ReceiveIGS_SendItemGift(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::DatabaseAccessFailed);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::DatabaseAccessFailed);
     }
     break;
     case static_cast<BYTE>(-1):
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::ADatabaseErrorHasOccurred);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::ADatabaseErrorHasOccurred);
     }
     break;
     case 0:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDelivered, I18N::Game::YourGiftHasBeenDelivered);
+        pMsgBox->Initialize(XShopEnglish::GiftDelivered, XShopEnglish::YourGiftHasBeenDelivered);
 
         SocketClient->ToGameServer()->SendCashShopPointInfoRequest();
     }
@@ -12942,85 +12943,85 @@ bool ReceiveIGS_SendItemGift(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::YouDoNotHaveEnoughCash);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::YouDoNotHaveEnoughCash);
     }
     break;
     case 2:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::TheRecipientSStorageIsFull);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::TheRecipientSStorageIsFull);
     }
     break;
     case 3:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::CannotFindTheRecipient);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::CannotFindTheRecipient);
     }
     break;
     case 4:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::ThisItemHasSoldOut);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::ThisItemHasSoldOut);
     }
     break;
     case 5:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::ThisItemIsNoLongerAvailable);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::ThisItemIsNoLongerAvailable);
     }
     break;
     case 6:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::Error2, I18N::Game::ThisItemIsNoLongerAvailable);
+        pMsgBox->Initialize(XShopEnglish::Error2, XShopEnglish::ThisItemIsNoLongerAvailable);
     }
     break;
     case 7:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::ThisItemCannotBeSentAsAGift);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::ThisItemCannotBeSentAsAGift);
     }
     break;
     case 8:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::ThisEventItemCannotBeSentAsAGift);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::ThisEventItemCannotBeSentAsAGift);
     }
     break;
     case 9:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::YouVeExceededTheNumberOfEventItemGiftsAllowed);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::YouVeExceededTheNumberOfEventItemGiftsAllowed);
     }
     break;
     case 10:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed,
-                            I18N::Game::YouHaveSelectedAnIncorrectWCoinTypePleaseSelectAgain);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed,
+                            XShopEnglish::YouHaveSelectedAnIncorrectWCoinTypePleaseSelectAgain);
     }
     break;
     case 20:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::GiftDeliveryFailed, I18N::Game::IDDoesNotExist);
+        pMsgBox->Initialize(XShopEnglish::GiftDeliveryFailed, XShopEnglish::IDDoesNotExist);
     }
     break;
     default:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::Error2, I18N::Game::UnknownError);
+        pMsgBox->Initialize(XShopEnglish::Error2, XShopEnglish::UnknownError);
     }
     break;
     }
@@ -13108,21 +13109,21 @@ bool ReceiveIGS_UseStorageItem(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::ADatabaseAccessErrorHasOccurred);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::ADatabaseAccessErrorHasOccurred);
     }
     break;
     case static_cast<BYTE>(-1):
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::ThereHasBeenAnError);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::ThereHasBeenAnError);
     }
     break;
     case 0:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::ItemUsed, I18N::Game::TheItemHasBeenUsed);
+        pMsgBox->Initialize(XShopEnglish::ItemUsed, XShopEnglish::TheItemHasBeenUsed);
 
         g_pInGameShop->UpdateStorageItemList();
     }
@@ -13131,42 +13132,42 @@ bool ReceiveIGS_UseStorageItem(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::UseStorageDoesNotExist);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::UseStorageDoesNotExist);
     }
     break;
     case 2:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::YouCanReceiveThisItemOnlyFromAPCCafe);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::YouCanReceiveThisItemOnlyFromAPCCafe);
     }
     break;
     case 3:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::AnActiveColorPlanExistsInTheSelectedPeriod);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::AnActiveColorPlanExistsInTheSelectedPeriod);
     }
     break;
     case 4:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::AnActivePersonalFixedPlanExistsInTheSelectedPeriod);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::AnActivePersonalFixedPlanExistsInTheSelectedPeriod);
     }
     break;
     case 21:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::NotEnoughSpacePleaseCheckFreeSpaceInYourInventory);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::NotEnoughSpacePleaseCheckFreeSpaceInYourInventory);
     }
     break;
     case 22:
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::CannotUseTheSelectedItem);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::CannotUseTheSelectedItem);
     }
     break;
 #ifdef LEM_FIX_SERVERMSG_SEALITEM
@@ -13174,7 +13175,7 @@ bool ReceiveIGS_UseStorageItem(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = NULL;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::FailedToUse, I18N::Game::ThisItemCannotBeUsedAlongWithAnItemThatSAlreadyInUse);
+        pMsgBox->Initialize(XShopEnglish::FailedToUse, XShopEnglish::ThisItemCannotBeUsedAlongWithAnItemThatSAlreadyInUse);
     }
     break;
 #endif // LEM_FIX_SERVERMSG_SEALITEM
@@ -13182,7 +13183,7 @@ bool ReceiveIGS_UseStorageItem(const BYTE* pReceiveBuffer)
     {
         CMsgBoxIGSCommon* pMsgBox = nullptr;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::Error2, I18N::Game::UnknownError);
+        pMsgBox->Initialize(XShopEnglish::Error2, XShopEnglish::UnknownError);
     }
     break;
     }

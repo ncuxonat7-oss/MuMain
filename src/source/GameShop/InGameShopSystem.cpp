@@ -2,6 +2,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "GameShop/XShopEnglish.h"
 #include "I18N/All.h"
 #ifdef KJH_ADD_INGAMESHOP_UI_SYSTEM
 #include "InGameShopSystem.h"
@@ -131,10 +132,10 @@ bool CInGameShopSystem::ScriptDownload()
         ShopOpenLock();
 
         wchar_t szText[MAX_TEXT_LENGTH] = { '\0', };
-        mu_swprintf(szText, I18N::Game::MUItemShopInformationDownloadFailed, m_ScriptVerInfo.Zone, m_ScriptVerInfo.year, m_ScriptVerInfo.yearId, res.GetErrorMessage());
+        mu_swprintf(szText, XShopEnglish::MUItemShopInformationDownloadFailed, m_ScriptVerInfo.Zone, m_ScriptVerInfo.year, m_ScriptVerInfo.yearId, res.GetErrorMessage());
         CMsgBoxIGSCommon* pMsgBox = NULL;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::Error, szText);
+        pMsgBox->Initialize(XShopEnglish::Error, szText);
         return false;
     }
 
@@ -203,10 +204,10 @@ bool CInGameShopSystem::BannerDownload()
 
         // MessageBox
         wchar_t szText[MAX_TEXT_LENGTH] = { '\0', };
-        mu_swprintf(szText, I18N::Game::BannerDownloadFailedVersionDDDS, m_BannerVerInfo.Zone, m_BannerVerInfo.year, m_BannerVerInfo.yearId, res.GetErrorMessage());
+        mu_swprintf(szText, XShopEnglish::BannerDownloadFailedVersionDDDS, m_BannerVerInfo.Zone, m_BannerVerInfo.year, m_BannerVerInfo.yearId, res.GetErrorMessage());
         CMsgBoxIGSCommon* pMsgBox = NULL;
         CreateMessageBox(MSGBOX_LAYOUT_CLASS(CMsgBoxIGSCommonLayout), &pMsgBox);
-        pMsgBox->Initialize(I18N::Game::Error, szText);
+        pMsgBox->Initialize(XShopEnglish::Error, szText);
 
         return false;
     }
@@ -622,21 +623,21 @@ bool CInGameShopSystem::GetProductInfo(CShopProduct* pProduct, int iAttrType, OU
                 if (iValue >= 86400)
                 {
                     iValue /= 86400;
-                    wcscpy(pszUnitName, I18N::Game::Day);
+                    wcscpy(pszUnitName, XShopEnglish::Day);
                 }
                 else if (iValue >= 3600)
                 {
                     iValue /= 3600;
-                    wcscpy(pszUnitName, I18N::Game::Hour);
+                    wcscpy(pszUnitName, XShopEnglish::Hour);
                 }
                 else if (iValue >= 60)
                 {
                     iValue /= 60;
-                    wcscpy(pszUnitName, I18N::Game::Minute);
+                    wcscpy(pszUnitName, XShopEnglish::Minute);
                 }
                 else
                 {
-                    wcscpy(pszUnitName, I18N::Game::Second);
+                    wcscpy(pszUnitName, XShopEnglish::Second);
                 }
             }break;
             case 174:
@@ -644,16 +645,16 @@ bool CInGameShopSystem::GetProductInfo(CShopProduct* pProduct, int iAttrType, OU
                 if (iValue >= 1440)
                 {
                     iValue /= 1440;
-                    wcscpy(pszUnitName, I18N::Game::Day);
+                    wcscpy(pszUnitName, XShopEnglish::Day);
                 }
                 else if (iValue >= 60)
                 {
                     iValue /= 60;
-                    wcscpy(pszUnitName, I18N::Game::Hour);
+                    wcscpy(pszUnitName, XShopEnglish::Hour);
                 }
                 else
                 {
-                    wcscpy(pszUnitName, I18N::Game::Minute);
+                    wcscpy(pszUnitName, XShopEnglish::Minute);
                 }
             }break;
             case 172:
@@ -661,11 +662,11 @@ bool CInGameShopSystem::GetProductInfo(CShopProduct* pProduct, int iAttrType, OU
                 if (iValue >= 24)
                 {
                     iValue /= 24;
-                    wcscpy(pszUnitName, I18N::Game::Day);
+                    wcscpy(pszUnitName, XShopEnglish::Day);
                 }
                 else
                 {
-                    wcscpy(pszUnitName, I18N::Game::Hour);
+                    wcscpy(pszUnitName, XShopEnglish::Hour);
                 }
             }break;
             default:

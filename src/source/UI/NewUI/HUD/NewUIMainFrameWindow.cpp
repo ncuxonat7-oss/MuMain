@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "GameShop/XShopEnglish.h"
 #include <algorithm>
 #include "I18N/All.h"
 
@@ -135,7 +136,7 @@ void SEASON3B::CNewUIMainFrameWindow::SetButtonInfo()
     x_Next += x_Add;
     m_BtnCShop.ChangeImgColor(BUTTON_STATE_UP, RGBA(255, 255, 255, 255));
     m_BtnCShop.ChangeImgColor(BUTTON_STATE_DOWN, RGBA(255, 255, 255, 255));
-    m_BtnCShop.ChangeToolTipText(&I18N::Game::MUItemShopX, true);
+    m_BtnCShop.ChangeToolTipText(&XShopEnglish::MUItemShopX, true);
 
     m_BtnChaInfo.ChangeTextBackColor(RGBA(255, 255, 255, 0));
     m_BtnChaInfo.ChangeButtonImgState(true, IMAGE_MENU_BTN_CHAINFO, true);
