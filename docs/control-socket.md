@@ -86,6 +86,8 @@ Error codes: `bad_request`, `unknown_command`, `wrong_scene`, `busy`,
 | `skill` (`skill`, `target`) | cast a skill the character owns — with `target` it is aimed at that object, without one it is cast where the character stands |
 | `pickup` (`item`) | walk to a drop and take it, by the id `nearby` reports for it |
 | `use` (`slot`), `equip` (`slot`, `target_slot`) | inventory actions |
+| `unequip` (`slot`, `target_slot`?) | take a worn item off into the inventory, as the right-click does; without `target_slot` the first free place, extensions included; `busy` while a move is unanswered, `not_allowed` with no room or where the item must stay on |
+| `drop-item` (`slot`) | drop a worn item on the ground at the hero's tile, as the terrain click does; the server's reply clears the slot or the item goes back on |
 | `say` (`text`), `whisper` (`name`, `text`) | chat, including `/` commands |
 | `party` (`action`, `target`) | `invite`, `accept`, `decline`, `leave` |
 | `trade` (`action`, `target`) | `request` a trade with another player at most one tile away (`not_allowed` otherwise), or `cancel` the open one; the partner accepts with the Enter key, and items go in with `click-ui` |
