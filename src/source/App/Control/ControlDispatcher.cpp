@@ -54,6 +54,8 @@ const std::vector<CommandEntry>& CommandTable()
         {"pickup", SceneRequirement::World, &Commands::Pickup},
         {"use", SceneRequirement::World, &Commands::UseItem},
         {"equip", SceneRequirement::World, &Commands::EquipItem},
+        {"unequip", SceneRequirement::World, &Commands::UnequipItem},
+        {"drop-item", SceneRequirement::World, &Commands::DropItem},
         {"say", SceneRequirement::World, &Commands::Say},
         {"whisper", SceneRequirement::World, &Commands::Whisper},
         {"party", SceneRequirement::World, &Commands::Party},

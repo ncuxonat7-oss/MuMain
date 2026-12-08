@@ -53,6 +53,8 @@ std::string Skill(const Request& request, std::unique_ptr<Act>& act);
 std::string Pickup(const Request& request, std::unique_ptr<Act>& act);
 std::string UseItem(const Request& request, std::unique_ptr<Act>& act);
 std::string EquipItem(const Request& request, std::unique_ptr<Act>& act);
+std::string UnequipItem(const Request& request, std::unique_ptr<Act>& act);
+std::string DropItem(const Request& request, std::unique_ptr<Act>& act);
 std::string Say(const Request& request, std::unique_ptr<Act>& act);
 std::string Whisper(const Request& request, std::unique_ptr<Act>& act);
 std::string Party(const Request& request, std::unique_ptr<Act>& act);
