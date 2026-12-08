@@ -15,7 +15,9 @@
 #include "GameLogic/Automation/Movement.h"
 #include "GameLogic/Automation/Pickup.h"
 #include "GameLogic/Automation/Skill.h"
+#include "GameLogic/Items/EquipmentRestrictions.h"
 #include "GameLogic/Items/InventoryUtils.h"
+#include "GameLogic/Items/TradeRestrictions.h"
 #include "GameLogic/Skills/SkillManager.h"
 #include "Network/Server/WSclient.h"
 #include "Scenes/SceneCore.h"
@@ -1073,6 +1075,155 @@ std::string EquipItem(const Request& request, std::unique_ptr<Act>&)
     json result;
     result["slot"] = fromSlot;
     result["target_slot"] = toSlot;
+    return EncodeResult(request.EncodedId(), result.dump());
+}
+
+namespace
+{
+// What both equipment commands test before the item leaves its slot: a worn
+// item, no move in flight, and the take-off rule the player's own click
+// honours (no flight gear off in Icarus). Empty string when the item may go.
+std::string RefuseEquipmentMove(const Request& request, int slot, ITEM*& worn)
+{
+    if (slot < 0 || slot >= MAX_EQUIPMENT_INDEX)
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::BadRequest,
+                           "equipment slot " + std::to_string(slot) + " is outside 0-" +
+                               std::to_string(MAX_EQUIPMENT_INDEX - 1));
+    }
+    if (g_pMyInventory == nullptr || CharacterMachine == nullptr || Hero == nullptr)
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::Failed, "the inventory is not available");
+    }
+    worn = &CharacterMachine->Equipment[slot];
+    if (worn->Type < 0)
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::EmptySlot,
+                           "equipment slot " + std::to_string(slot) + " is empty");
+    }
+    if (SEASON3B::CNewUIInventoryCtrl::GetPickedItem() != nullptr)
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::Busy, "an item is already being moved");
+    }
+    if (EquipmentItem || SendDropItem != -1)
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::Busy, "another item move has not been answered yet");
+    }
+    if (!GameLogic::Items::CanTakeOff(slot, gMapManager.WorldActive, &CharacterMachine->Equipment[EQUIPMENT_HELPER],
+                                      &CharacterMachine->Equipment[EQUIPMENT_WING]))
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::NotAllowed, "this item cannot be taken off here");
+    }
+    return {};
+}
+} // namespace
+
+// `unequip`: the player's own right-click take-off (NewUIMyInventory.cpp,
+// IsRelease(VK_RBUTTON)) — lift the worn item, clear the slot, ask the server
+// to move it into the inventory. No mouse, no window focus. `target_slot` is
+// optional: without it the first free place, extensions included, is used.
+std::string UnequipItem(const Request& request, std::unique_ptr<Act>&)
+{
+    int slot = 0;
+    if (!request.GetInt("slot", slot))
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::BadRequest, "`unequip` needs an equipment slot");
+    }
+    ITEM* worn = nullptr;
+    if (std::string refused = RefuseEquipmentMove(request, slot, worn); !refused.empty())
+    {
+        return refused;
+    }
+
+    int target = -1;
+    if (request.Has("target_slot"))
+    {
+        if (!request.GetInt("target_slot", target) || target < MAX_EQUIPMENT_INDEX ||
+            target >= MAX_MY_INVENTORY_EX_INDEX)
+        {
+            return EncodeError(request.EncodedId(), ErrorCode::BadRequest,
+                               "`target_slot` must be an inventory slot (" + std::to_string(MAX_EQUIPMENT_INDEX) + "-" +
+                                   std::to_string(MAX_MY_INVENTORY_EX_INDEX - 1) + ")");
+        }
+        SEASON3B::CNewUIInventoryCtrl* destination =
+            IsMainInventorySlot(target)
+                ? g_pMyInventory->GetInventoryCtrl()
+                : (g_pMyInventoryExt != nullptr ? g_pMyInventoryExt->TryGetExtensionByInventoryIndex(target) : nullptr);
+        if (destination == nullptr || !destination->CanMove(target, worn))
+        {
+            return EncodeError(request.EncodedId(), ErrorCode::NotAllowed, "the item does not fit in that slot");
+        }
+    }
+    else
+    {
+        target = g_pMyInventory->FindEmptySlotIncludingExtensions(worn);
+        if (target == -1)
+        {
+            return EncodeError(request.EncodedId(), ErrorCode::NotAllowed, "no room in the inventory");
+        }
+    }
+
+    if (!SEASON3B::CNewUIInventoryCtrl::CreatePickedItem(nullptr, worn))
+    {
+        SEASON3B::CNewUIInventoryCtrl::DeletePickedItem();
+        return EncodeError(request.EncodedId(), ErrorCode::Failed, "the item could not be picked up");
+    }
+    SEASON3B::CNewUIPickedItem* picked = SEASON3B::CNewUIInventoryCtrl::GetPickedItem();
+    g_pMyInventory->UnequipItem(slot);
+    picked->HidePickedItem();
+    if (!SendRequestEquipmentItem(STORAGE_TYPE::INVENTORY, slot, picked->GetItem(), STORAGE_TYPE::INVENTORY, target))
+    {
+        // Nothing was sent: put the item back on, as a refused move does.
+        SEASON3B::CNewUIInventoryCtrl::BackupPickedItem();
+        return EncodeError(request.EncodedId(), ErrorCode::Busy, "another item move has not been answered yet");
+    }
+
+    json result;
+    result["slot"] = slot;
+    result["target_slot"] = target;
+    return EncodeResult(request.EncodedId(), result.dump());
+}
+
+// `drop-item`: the player's own drop of a worn item on the ground
+// (NewUIMyInventory.cpp, the terrain click with an ITEM_EX_SRC_EQUIPMENT
+// item), at the hero's own tile. The reply (ReceiveDropItem) clears the slot
+// or puts the item back on. For scripted kit swaps of throwaway GM copies.
+std::string DropItem(const Request& request, std::unique_ptr<Act>&)
+{
+    int slot = 0;
+    if (!request.GetInt("slot", slot))
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::BadRequest, "`drop-item` needs an equipment slot");
+    }
+    ITEM* worn = nullptr;
+    if (std::string refused = RefuseEquipmentMove(request, slot, worn); !refused.empty())
+    {
+        return refused;
+    }
+    if (Hero->Dead != 0)
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::NotAllowed, "the character is dead");
+    }
+    if (GameLogic::Items::IsDropBan(worn))
+    {
+        return EncodeError(request.EncodedId(), ErrorCode::NotAllowed, "this item cannot be dropped");
+    }
+
+    if (!SEASON3B::CNewUIInventoryCtrl::CreatePickedItem(nullptr, worn))
+    {
+        SEASON3B::CNewUIInventoryCtrl::DeletePickedItem();
+        return EncodeError(request.EncodedId(), ErrorCode::Failed, "the item could not be picked up");
+    }
+    SEASON3B::CNewUIPickedItem* picked = SEASON3B::CNewUIInventoryCtrl::GetPickedItem();
+    picked->HidePickedItem();
+    const auto x = static_cast<BYTE>(Hero->PositionX);
+    const auto y = static_cast<BYTE>(Hero->PositionY);
+    SocketClient->ToGameServer()->SendDropItemRequest(x, y, static_cast<BYTE>(slot));
+    SendDropItem = slot;
+
+    json result;
+    result["slot"] = slot;
+    result["position"] = json::array({x, y});
     return EncodeResult(request.EncodedId(), result.dump());
 }
 
