@@ -1,3 +1,16 @@
+# Текущее состояние — 09.12.2026
+
+- Курс: клиент дорабатывается только под DEV (Lenovo, `Main_DEV.exe`, вход 44399). Alpha заморожена, QA выводится из работы.
+- Запуск и проверка клиента: `C:\MuHome\scripts\mu-ctl.ps1 -Env DEV` и пульт через control socket ([control-socket.md](control-socket.md)).
+- Решения и фронты к бете ведутся в репозитории Equilibrium-Claude (`docs/DECISIONS.md`, `docs/ROADMAP-BETA.md`).
+- Правило: PR, меняющий процесс, курс, пути или состав клиента, в том же PR обновляет этот раздел (и дату) и стартовый текст `AGENTS.md`.
+
+---
+
+## История: этап S6 baseline (октябрь 2026)
+
+Ниже — состояние на 2026-10-10. Это справка, не текущий план.
+
 # Current confirmed state — 2026-10-10
 
 ## NEWEST OPTION CONTINUATION — authoritative next step
