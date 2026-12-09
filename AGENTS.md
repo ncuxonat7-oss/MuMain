@@ -5,6 +5,11 @@
 `docs/CANON.md`, `docs/BALANCE.md`, `docs/DECISIONS.md` главнее этого файла.
 
 - Работаем только в DEV. Alpha заморожена, QA выводится из работы: их клиенты, базы и бэкапы не трогать.
+- Где клиентский код: правки клиента (UI, control socket, клавиши и т. п.) идут PR в этот репозиторий. Исходная база,
+  из которой собран установленный DEV-клиент 180, и проверенные оверлеи DEV лежат в Equilibrium-Claude
+  (`Canonical/client-source-v0.1/base`, `MU_DEV/Source/Client`, правила в его `MU_DEV/Source/Client/AGENTS.md`).
+  Полная сборка `Main_DEV.exe` только из репозиториев ещё не доказана (есть внешние `.obj`): не объявлять готовый EXE
+  по сборке одного модуля.
 - Механики, баланс, награды и UI сверять с CANON/BALANCE; что выходит за них — решает Рома (владелец).
 - Клиент на Lenovo запускается и проверяется только через `C:\MuHome\scripts\mu-ctl.ps1 -Env DEV` и пульт
   (control socket, [`docs/control-socket.md`](docs/control-socket.md)); кнопки по экрану не искать.
