@@ -8,7 +8,7 @@ and undistorted in any window: 4:3, 16:9, 16:10, 21:9, windowed or 4K.
 
 - The art is one **21:9 (7:3)** picture shipped in four sizes. The client picks the
   smallest size that fills the window without upscaling, so common windows
-  (1280×720, 1920×1080, 2560×1440, 3360×1440, 3840×2160) get it pixel for pixel.
+  (1280×720, 1920×1080, 2560×1440, 3840×2160) get it pixel for pixel; 3440×1440 is scaled by about 2%.
 - The picture fills the whole window from its center. Wider or narrower windows
   crop the edges: no stretching and no black bars. **Keep important content in
   the central 4:3 area** (for example 1440×1080 of the 2520×1080 size).
