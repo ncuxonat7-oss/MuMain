@@ -8,6 +8,7 @@
 #pragma once
 
 #include "Render/Sprites/Sprite.h"
+#include "UI/Legacy/FullscreenBackdrop.h"
 
 #define LDS_BACK_MAX	4
 
@@ -15,6 +16,7 @@ class CLoadingScene
 {
 protected:
     CSprite	m_asprBack[LDS_BACK_MAX];
+    CFullscreenBackdrop m_backdrop;
 
 public:
     CLoadingScene();

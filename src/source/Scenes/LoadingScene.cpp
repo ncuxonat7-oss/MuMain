@@ -21,6 +21,12 @@
 #include "Core/MuEditorCore.h"
 #endif
 
+namespace
+{
+// Data\Interface\eq_loading_<height>_NN.OZJ, see CFullscreenBackdrop.
+constexpr const wchar_t* LOADING_BACKDROP_ART = L"eq_loading";
+} // namespace
+
 CLoadingScene::CLoadingScene()
 {
 }
@@ -31,6 +37,9 @@ CLoadingScene::~CLoadingScene()
 
 void CLoadingScene::Create()
 {
+    if (m_backdrop.Load(LOADING_BACKDROP_ART))
+        return;
+
     CInput rInput = CInput::Instance();
     float fScaleX = (float)rInput.GetScreenWidth() / 800.0f;
     float fScaleY = (float)rInput.GetScreenHeight() / 600.0f;
@@ -52,10 +61,17 @@ void CLoadingScene::Release()
 {
     for (int i = 0; i < LDS_BACK_MAX; ++i)
         m_asprBack[i].Release();
+    m_backdrop.Release();
 }
 
 void CLoadingScene::Render()
 {
+    if (m_backdrop.IsLoaded())
+    {
+        m_backdrop.Render();
+        return;
+    }
+
     for (int i = 0; i < LDS_BACK_MAX; ++i)
     {
         m_asprBack[i].Render();
