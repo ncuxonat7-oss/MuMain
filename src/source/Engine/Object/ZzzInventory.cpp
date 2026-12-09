@@ -7483,22 +7483,12 @@ void RenderInventoryInterface(int StartX, int StartY, int Flag)
 
 bool IsStrifeMap(int nMapIndex)
 {
-    bool bStrifeMap = false;
-
-    if (!g_ServerListManager->IsNonPvP())
-    {
-        ENUM_WORLD aeStrife[1] = { WD_63PK_FIELD };
-        int i;
-        for (i = 0; i < 1; ++i)
-        {
-            if (aeStrife[i] == nMapIndex)
-            {
-                bStrifeMap = true;
-                break;
-            }
-        }
-    }
-    return bStrifeMap;
+    // Equilibrium: the Gens system is retired on the server, so no map is a Gens battle zone.
+    // Vulcanus (WD_63PK_FIELD) is an ordinary map: reachable from the move window without
+    // a Gens, the command window (D) works there, and chat, names and targeting follow the
+    // usual rules instead of the Gens influence.
+    (void)nMapIndex;
+    return false;
 }
 
 unsigned int MarkColor[16];
