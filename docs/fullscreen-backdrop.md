@@ -6,12 +6,12 @@ and undistorted in any window: 4:3, 16:9, 16:10, 21:9, windowed or 4K.
 
 ## How it is shown
 
-- The art is one **21:9** picture shipped in four sizes. The client picks the
+- The art is one **21:9 (7:3)** picture shipped in four sizes. The client picks the
   smallest size that fills the window without upscaling, so common windows
-  (1280×720, 1920×1080, 2560×1440, 3440×1440, 3840×2160) get it pixel for pixel.
+  (1280×720, 1920×1080, 2560×1440, 3360×1440, 3840×2160) get it pixel for pixel.
 - The picture fills the whole window from its center. Wider or narrower windows
   crop the edges: no stretching and no black bars. **Keep important content in
-  the central 4:3 area** (for example 1440×1080 of the 2560×1080 size).
+  the central 4:3 area** (for example 1440×1080 of the 2520×1080 size).
 - If no complete set is present, the client falls back to the legacy pictures.
 
 ## Files
@@ -21,10 +21,10 @@ left to right, top to bottom, from `01`:
 
 | Size | Tiles (columns × rows) | Title screen | Loading screen |
 |---|---|---|---|
-| 1720×720 | 2 × 1 | `eq_title_720_01..02.OZJ` | `eq_loading_720_01..02.OZJ` |
-| 2560×1080 | 3 × 2 | `eq_title_1080_01..06.OZJ` | `eq_loading_1080_01..06.OZJ` |
-| 3440×1440 | 4 × 2 | `eq_title_1440_01..08.OZJ` | `eq_loading_1440_01..08.OZJ` |
-| 5120×2160 | 5 × 3 | `eq_title_2160_01..15.OZJ` | `eq_loading_2160_01..15.OZJ` |
+| 1680×720 | 2 × 1 | `eq_title_720_01..02.OZJ` | `eq_loading_720_01..02.OZJ` |
+| 2520×1080 | 3 × 2 | `eq_title_1080_01..06.OZJ` | `eq_loading_1080_01..06.OZJ` |
+| 3360×1440 | 4 × 2 | `eq_title_1440_01..08.OZJ` | `eq_loading_1440_01..08.OZJ` |
+| 5040×2160 | 5 × 3 | `eq_title_2160_01..15.OZJ` | `eq_loading_2160_01..15.OZJ` |
 
 The last column and row are narrower or shorter (the remainder of the size).
 An OZJ file is a JPEG with 24 bytes in front; copy those 24 bytes from any
