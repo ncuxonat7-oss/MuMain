@@ -1,5 +1,7 @@
 # Current confirmed state — 2026-10-10
 
+> 09.12.2026: это состояние этапа S6 baseline (октябрь 2026), не текущий план. Текущий курс — в AGENTS.md и в репозитории Equilibrium-Claude.
+
 ## NEWEST OPTION CONTINUATION — authoritative next step
 
 Owner approved persistence of all nine prepared files on 2026-10-10. Ordered seven-recipe/34-variant result and mix38 option investigation are saved in GitHub main at checkpoint10ed3acb8c6b888dbbe69c934403e7c550d38a51. All nine Git blob hashes matched the approved archive. Earlier pending-write/approval messages are superseded; do not ask again to save these files. No baseline changes or readiness credit.
