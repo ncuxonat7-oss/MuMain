@@ -15,10 +15,10 @@
 
 namespace
 {
-// Same 21:9 picture in four sizes, smallest first. Each size is the native
+// Same 21:9 (7:3) picture in four sizes, smallest first. Each size is the native
 // height of a common display, so the usual windows draw the art 1:1.
 constexpr std::array<int, 4> SET_HEIGHTS = {720, 1080, 1440, 2160};
-constexpr std::array<int, 4> SET_WIDTHS = {1720, 2560, 3440, 5120};
+constexpr std::array<int, 4> SET_WIDTHS = {1680, 2520, 3360, 5040};
 constexpr int SET_COUNT = static_cast<int>(SET_HEIGHTS.size());
 
 // Largest texture CGlobalBitmap accepts (its MAX_WIDTH/MAX_HEIGHT).
