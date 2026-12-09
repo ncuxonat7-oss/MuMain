@@ -8,6 +8,8 @@
 - Механики, баланс, награды и UI сверять с CANON/BALANCE; что выходит за них — решает Рома (владелец).
 - Клиент на Lenovo запускается и проверяется только через `C:\MuHome\scripts\mu-ctl.ps1 -Env DEV` и пульт
   (control socket, [`docs/control-socket.md`](docs/control-socket.md)); кнопки по экрану не искать.
+- Текущее состояние — верх [`docs/current-state.md`](docs/current-state.md). PR, меняющий процесс, курс, пути или состав клиента,
+  в том же PR обновляет его (с датой) и этот стартовый текст.
 - Ветка и PR в `main`, готовый PR — не черновиком. Секреты, дампы и тяжёлые бинарники не коммитить.
 - Документы этапа S6 baseline (октябрь 2026: `docs/current-state.md`, baseline-*, s6-*) — история и справка,
   не текущий план. Прежний стартовый текст: [`docs/history/agents-bootstrap-2026-10.md`](docs/history/agents-bootstrap-2026-10.md).
