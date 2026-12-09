@@ -1,3 +1,5 @@
+> **АРХИВ.** Состояние на 10.10.2026 (Alpha-этап). Не является текущим указанием. Актуально: `docs/DECISIONS.md` и `AGENTS.md` в [Equilibrium-Claude](https://github.com/ncuxonat7-oss/Equilibrium-Claude).
+
 # Current confirmed state — 2026-10-10
 
 ## NEWEST OPTION CONTINUATION — authoritative next step
