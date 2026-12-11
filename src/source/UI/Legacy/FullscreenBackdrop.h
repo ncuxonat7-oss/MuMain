@@ -44,7 +44,8 @@ public:
      */
     bool Load(const wchar_t* artName);
     void Release();
-    void Render();
+    /** @brief Draws the art; below 1 @p alpha blends it over what is already drawn. */
+    void Render(float alpha = 1.0f);
     bool IsLoaded() const
     {
         return m_tileCount > 0;

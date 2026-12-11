@@ -613,12 +613,13 @@ static bool RenderCurrentScene(HDC hDC)
     else if (SceneFlag == CHARACTER_SCENE)
     {
         Success = NewRenderCharacterScene(hDC);
+        if (!Success)
+            RenderServerBackdropWhileCharactersLoad();
     }
     else if (SceneFlag == MAIN_SCENE)
     {
         Success = RenderMainScene();
-        if (!Success)
-            RenderPendingLoadingScene();
+        RenderLoadingSceneOverWorld(Success);
     }
     else if (SceneFlag == LOADING_SCENE)
     {
@@ -1510,6 +1511,7 @@ void RenderScene(HDC hDC)
     {
         g_Luminosity = sinf(WorldTime * 0.004f) * 0.15f + 0.6f;
         ReleaseFinishedLoadingScene();
+        ReleaseServerBackdropAfterLogin();
         switch (SceneFlag)
         {
         case WEBZEN_SCENE:

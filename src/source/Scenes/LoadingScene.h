@@ -24,7 +24,7 @@ public:
 
     void Create();
     void Release();
-    void Render();
+    void Render(float alpha = 1.0f);
 };
 
 // The loading frame only switches to the main scene; the picture outlives it.
@@ -41,12 +41,13 @@ bool RenderStartingLoadingScene();
 // Writes one INFO line of the map entry timeline ("Enter game: <step>").
 void LogEnterGameStep(const char* step);
 
-// Draws the loading picture while the main scene waits for the world.
-// Returns false when there is nothing to draw.
-bool RenderPendingLoadingScene();
+// Main scene, after RenderMainScene(): while the world is not drawn yet the
+// picture fills the screen; once it is, the picture stays on top for a moment
+// and fades out over the first world frames.
+void RenderLoadingSceneOverWorld(bool worldDrawn);
 
-// Releases the picture once the world can be drawn (or the scene left the
-// game). Called at the start of a frame, after the frames that drew the
+// Releases the picture once the world is revealed (or the game left the main
+// scene). Called at the start of a frame, after the frames that drew the
 // picture were submitted.
 void ReleaseFinishedLoadingScene();
 

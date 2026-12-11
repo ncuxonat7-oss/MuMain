@@ -157,22 +157,34 @@ void CFullscreenBackdrop::LayoutSet(const ArtSet& set)
     }
 }
 
-void CFullscreenBackdrop::Render()
+void CFullscreenBackdrop::Render(float alpha)
 {
-    if (m_tileCount == 0)
+    if (m_tileCount == 0 || alpha <= 0.0f)
         return;
 
+    const bool blended = alpha < 1.0f;
+    if (blended)
+        EnableAlphaBlend3();
     if (!TextureEnable)
     {
         TextureEnable = true;
         mu::GetRenderer().SetTexture2D(true);
     }
+
+    const auto alphaByte = static_cast<std::uint32_t>(std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f));
+    const std::uint32_t color = (alphaByte << 24) | (OPAQUE_WHITE & 0x00FFFFFFu);
     for (int i = 0; i < m_tileCount; ++i)
     {
         const int texture = m_textureBase + i;
         BindTexture(texture);
-        mu::GetRenderer().RenderQuad2D(m_tiles[i], static_cast<std::uint32_t>(texture));
+        auto quad = m_tiles[i];
+        for (auto& vertex : quad)
+            vertex.color = color;
+        mu::GetRenderer().RenderQuad2D(quad, static_cast<std::uint32_t>(texture));
     }
+
+    if (blended)
+        DisableAlphaBlend();
 }
 
 void CFullscreenBackdrop::Release()

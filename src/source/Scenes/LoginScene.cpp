@@ -32,6 +32,7 @@
 #include "UI/NewUI/Dialogs/NewUICommonMessageBox.h"
 #include "UI/Scaling/UITransform.h"
 #include "UI/Legacy/ServerSelectBackdrop.h"
+#include "Core/Utilities/Log/MuLogger.h"
 
 namespace
 {
@@ -46,7 +47,36 @@ bool ShowsLoginWorld()
 {
     return !ServerSelectBackdrop().IsLoaded();
 }
+
+bool IsCharacterSceneReady()
+{
+    return InitCharacterScene && CurrentProtocolState >= RECEIVE_CHARACTERS_LIST;
+}
 } // namespace
+
+void RenderServerBackdropWhileCharactersLoad()
+{
+    if (SceneFlag != CHARACTER_SCENE || IsCharacterSceneReady() || !ServerSelectBackdrop().IsLoaded())
+        return;
+
+    ::BeginOpengl();
+    mu::GetRenderer().ClearScreen();
+    ::BeginBitmap();
+    ServerSelectBackdrop().Render();
+    ::EndBitmap();
+    ::EndOpengl();
+}
+
+void ReleaseServerBackdropAfterLogin()
+{
+    if (SceneFlag == LOG_IN_SCENE || !ServerSelectBackdrop().IsLoaded())
+        return;
+    if (SceneFlag == CHARACTER_SCENE && !IsCharacterSceneReady())
+        return;
+
+    ServerSelectBackdrop().Release();
+    MU_LOG_INFO(mu::log::Get("scenes"), "Server select backdrop released");
+}
 
 // External declarations
 extern int DeleteGuildIndex;
@@ -373,8 +403,9 @@ void NewMoveLogInScene()
 
         // Tear down the login scene data before asking the server for the
         // account characters, otherwise a fast reply can be cleared again.
+        // The 2D backdrop stays until the character scene can draw: see
+        // RenderServerBackdropWhileCharactersLoad().
         ReleaseLogoSceneData();
-        ServerSelectBackdrop().Release();
 
         SceneFlag = CHARACTER_SCENE;
         CurrentProtocolState = REQUEST_CHARACTERS_LIST;

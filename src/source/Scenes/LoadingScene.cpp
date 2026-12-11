@@ -102,13 +102,17 @@ void CLoadingScene::Release()
     m_backdrop.Release();
 }
 
-void CLoadingScene::Render()
+void CLoadingScene::Render(float alpha)
 {
     if (m_backdrop.IsLoaded())
     {
-        m_backdrop.Render();
+        m_backdrop.Render(alpha);
         return;
     }
+
+    // The legacy LSBg sprites have no fade: they go at once.
+    if (alpha < 1.0f)
+        return;
 
     for (int i = 0; i < LDS_BACK_MAX; ++i)
     {
@@ -123,11 +127,19 @@ extern EGameScene SceneFlag;
 
 namespace
 {
-// The main scene draws nothing until the server places the hero and the world
-// is loaded (LoadingWorld above 30); the picture covers that wait.
-bool IsWaitingForWorld()
+// After the first world frames the picture stays on top for a moment and then
+// fades out: the first frames of a freshly loaded world can still be dark.
+constexpr float WORLD_REVEAL_HOLD_MS = 400.0f;
+constexpr float WORLD_REVEAL_FADE_MS = 300.0f;
+
+bool s_worldDrawn = false;
+bool s_revealDone = false;
+std::chrono::steady_clock::time_point s_worldDrawnAt{};
+
+// The picture belongs to the map entry until the world has been revealed.
+bool IsLoadingPictureInUse()
 {
-    return SceneFlag == MAIN_SCENE && LoadingWorld > 30;
+    return SceneFlag == LOADING_SCENE || (SceneFlag == MAIN_SCENE && !s_revealDone);
 }
 
 void RenderLoadingPicture(CLoadingScene& scene)
@@ -157,6 +169,8 @@ void CreateLoadingSceneOnce()
     LogEnterGameStep("loading scene create begin");
     CUIMng& rUIMng = CUIMng::Instance();
     LoadingWorld = 9999999;
+    s_worldDrawn = false;
+    s_revealDone = false;
 
     InitLoading = true;
     LoadBitmap(L"Interface\\LSBg01.JPG", BITMAP_TITLE, GL_LINEAR);
@@ -184,26 +198,51 @@ bool RenderStartingLoadingScene()
     return true;
 }
 
-bool RenderPendingLoadingScene()
+void RenderLoadingSceneOverWorld(bool worldDrawn)
 {
     CUIMng& rUIMng = CUIMng::Instance();
-    if (rUIMng.m_pLoadingScene == nullptr || !IsWaitingForWorld())
-        return false;
+    if (rUIMng.m_pLoadingScene == nullptr || SceneFlag != MAIN_SCENE || s_revealDone)
+        return;
 
-    RenderLoadingPicture(*rUIMng.m_pLoadingScene);
-    return true;
+    if (!worldDrawn)
+    {
+        s_worldDrawn = false;
+        RenderLoadingPicture(*rUIMng.m_pLoadingScene);
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if (!s_worldDrawn)
+    {
+        s_worldDrawn = true;
+        s_worldDrawnAt = now;
+        LogEnterGameStep("first world frame drawn");
+    }
+
+    const float elapsedMs = std::chrono::duration<float, std::milli>(now - s_worldDrawnAt).count();
+    const float alpha = 1.0f - std::max(0.0f, elapsedMs - WORLD_REVEAL_HOLD_MS) / WORLD_REVEAL_FADE_MS;
+    if (alpha <= 0.0f)
+    {
+        s_revealDone = true;
+        LogEnterGameStep("world revealed");
+        return;
+    }
+
+    ::BeginBitmap();
+    rUIMng.m_pLoadingScene->Render(alpha);
+    ::EndBitmap();
 }
 
 void ReleaseFinishedLoadingScene()
 {
     CUIMng& rUIMng = CUIMng::Instance();
-    if (rUIMng.m_pLoadingScene == nullptr || SceneFlag == LOADING_SCENE || IsWaitingForWorld())
+    if (rUIMng.m_pLoadingScene == nullptr || IsLoadingPictureInUse())
         return;
 
     SAFE_DELETE(rUIMng.m_pLoadingScene);
     for (int i = 0; i < LDS_BACK_MAX; ++i)
         ::DeleteBitmap(BITMAP_TITLE + i);
-    LogEnterGameStep("world ready, loading picture released");
+    LogEnterGameStep("loading picture released");
 }
 
 void LoadingScene(HDC hDC)
