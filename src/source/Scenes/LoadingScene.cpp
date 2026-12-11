@@ -6,9 +6,11 @@
 
 #include "LoadingScene.h"
 
+#include <chrono>
 #include <random>
 
 #include "Core/Input/Input.h"
+#include "Core/Utilities/Log/MuLogger.h"
 #include "UI/Legacy/UIMng.h"
 #include "Render/Renderer/MuRenderer.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
@@ -32,9 +34,17 @@ constexpr const wchar_t* LOADING_BACKDROP_ART = L"eq_loading";
 constexpr int LOADING_BACKDROP_VARIANTS = 3;
 constexpr size_t VARIANT_NAME_LENGTH = 64;
 
+// std::random_device may be deterministic on some toolchains, so the clock is
+// mixed in: a fresh client process starts on a different picture either way.
 int SessionVariantStart()
 {
-    static const int start = static_cast<int>(std::random_device{}() % LOADING_BACKDROP_VARIANTS);
+    static const int start = []
+    {
+        const auto ticks = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+        std::seed_seq seed{std::random_device{}(), static_cast<unsigned>(ticks), static_cast<unsigned>(ticks >> 32)};
+        std::mt19937 generator(seed);
+        return static_cast<int>(generator() % LOADING_BACKDROP_VARIANTS);
+    }();
     return start;
 }
 
@@ -46,7 +56,10 @@ bool LoadSessionBackdrop(CFullscreenBackdrop& backdrop)
         wchar_t name[VARIANT_NAME_LENGTH] = {};
         mu_swprintf_s(name, L"%ls_%d", LOADING_BACKDROP_ART, variant);
         if (backdrop.Load(name))
+        {
+            MU_LOG_INFO(mu::log::Get("scenes"), "Loading picture: variant {}", variant);
             return true;
+        }
     }
     return backdrop.Load(LOADING_BACKDROP_ART);
 }
@@ -186,6 +199,17 @@ void LoadingScene(HDC hDC)
     }
 #endif
     UI::Reconnect::RenderDialog();
+
+    // Present the picture now and draw it again into the reopened frame. The
+    // next frames start the main scene and the world load, which block before
+    // anything new is presented; with the picture queued twice it is on screen
+    // for that whole wait, whatever the swapchain latency.
+    if (mu::GetRenderer().IsFrameActive())
+    {
+        mu::GetRenderer().EndFrame();
+        mu::GetRenderer().BeginFrame();
+        RenderLoadingPicture(*rUIMng.m_pLoadingScene);
+    }
 
     // The picture stays loaded and keeps being drawn until the world is ready:
     // see RenderPendingLoadingScene() and ReleaseFinishedLoadingScene().
