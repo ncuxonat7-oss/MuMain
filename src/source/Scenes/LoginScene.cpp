@@ -3,6 +3,8 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+
+#include <chrono>
 #include "LoginScene.h"
 #include "Camera/CameraUtility.h"
 #include "Camera/CameraManager.h"
@@ -31,6 +33,120 @@
 #include "UI/NewUI/NewUISystem.h"
 #include "UI/NewUI/Dialogs/NewUICommonMessageBox.h"
 #include "UI/Scaling/UITransform.h"
+#include "UI/Legacy/ServerSelectBackdrop.h"
+#include "Core/Utilities/Log/MuLogger.h"
+
+namespace
+{
+// Our 2D animated server-select art; without its files the 3D login map stays.
+CServerSelectBackdrop& ServerSelectBackdrop()
+{
+    static CServerSelectBackdrop backdrop;
+    return backdrop;
+}
+
+bool ShowsLoginWorld()
+{
+    return !ServerSelectBackdrop().IsLoaded();
+}
+
+bool IsCharacterSceneReady()
+{
+    return InitCharacterScene && CurrentProtocolState >= RECEIVE_CHARACTERS_LIST;
+}
+
+// After the first character scene frames the backdrop stays on top for a
+// moment and then fades out: the freshly loaded scene can still be dark.
+constexpr float CHARACTER_REVEAL_HOLD_MS = 400.0f;
+constexpr float CHARACTER_REVEAL_FADE_MS = 300.0f;
+
+bool s_backdropHeldLogged = false;
+bool s_characterSceneDrawn = false;
+bool s_characterRevealDone = false;
+std::chrono::steady_clock::time_point s_characterSceneDrawnAt{};
+
+void LogLoginStep(const char* step)
+{
+    MU_LOG_INFO(mu::log::Get("scenes"), "Enter characters: {}", step);
+}
+
+void DrawServerBackdropFullScreen()
+{
+    ::BeginOpengl();
+    mu::GetRenderer().ClearScreen();
+    ::BeginBitmap();
+    ServerSelectBackdrop().Render();
+    ::EndBitmap();
+    ::EndOpengl();
+}
+
+bool IsHoldingServerBackdrop()
+{
+    return SceneFlag == CHARACTER_SCENE && !s_characterRevealDone && ServerSelectBackdrop().IsLoaded();
+}
+} // namespace
+
+void PresentServerBackdropBeforeCharacterLoad()
+{
+    LogLoginStep("character list arrived, scene create begin");
+    if (!IsHoldingServerBackdrop() || !mu::GetRenderer().IsFrameActive())
+        return;
+
+    // The character scene loads its world synchronously right after this.
+    // Present the backdrop now, so it is the frame on screen for that wait.
+    DrawServerBackdropFullScreen();
+    mu::GetRenderer().EndFrame();
+    mu::GetRenderer().BeginFrame();
+    LogLoginStep("backdrop presented before the scene load");
+}
+
+void RenderServerBackdropOverCharacterScene(bool sceneDrawn)
+{
+    if (!IsHoldingServerBackdrop())
+        return;
+
+    if (!sceneDrawn || !IsCharacterSceneReady())
+    {
+        s_characterSceneDrawn = false;
+        DrawServerBackdropFullScreen();
+        if (!s_backdropHeldLogged)
+        {
+            s_backdropHeldLogged = true;
+            LogLoginStep("backdrop drawn while characters load");
+        }
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if (!s_characterSceneDrawn)
+    {
+        s_characterSceneDrawn = true;
+        s_characterSceneDrawnAt = now;
+        LogLoginStep("first character scene frame drawn");
+    }
+
+    const float elapsedMs = std::chrono::duration<float, std::milli>(now - s_characterSceneDrawnAt).count();
+    const float alpha = 1.0f - std::max(0.0f, elapsedMs - CHARACTER_REVEAL_HOLD_MS) / CHARACTER_REVEAL_FADE_MS;
+    if (alpha <= 0.0f)
+    {
+        s_characterRevealDone = true;
+        LogLoginStep("character scene revealed");
+        return;
+    }
+
+    ::BeginBitmap();
+    ServerSelectBackdrop().Render(alpha);
+    ::EndBitmap();
+}
+
+void ReleaseServerBackdropAfterLogin()
+{
+    if (SceneFlag == LOG_IN_SCENE || !ServerSelectBackdrop().IsLoaded() || IsHoldingServerBackdrop())
+        return;
+
+    ServerSelectBackdrop().Release();
+    LogLoginStep("server select backdrop released");
+}
 
 // External declarations
 extern int DeleteGuildIndex;
@@ -283,6 +399,7 @@ void CreateLogInScene()
     OpenLogoSceneData();
 
     CUIMng::Instance().CreateLoginScene();
+    ServerSelectBackdrop().Load();
 
     CurrentProtocolState = REQUEST_JOIN_SERVER;
     CreateSocket(szServerIpAddress, g_ServerPort);
@@ -356,7 +473,13 @@ void NewMoveLogInScene()
 
         // Tear down the login scene data before asking the server for the
         // account characters, otherwise a fast reply can be cleared again.
+        // The 2D backdrop stays until the character scene can draw: see
+        // RenderServerBackdropOverCharacterScene().
         ReleaseLogoSceneData();
+        s_backdropHeldLogged = false;
+        s_characterSceneDrawn = false;
+        s_characterRevealDone = false;
+        LogLoginStep("login accepted, character list requested");
 
         SceneFlag = CHARACTER_SCENE;
         CurrentProtocolState = REQUEST_CHARACTERS_LIST;
@@ -403,7 +526,7 @@ bool NewRenderLogInScene(HDC hDC)
     // don't restrict the render loop.
     ResetFrustrumBoundsFullTerrain();
 
-    if (!CUIMng::Instance().m_CreditWin.IsShow())
+    if (ShowsLoginWorld() && !CUIMng::Instance().m_CreditWin.IsShow())
     {
         { FRAME_PROFILE(Terrain); RenderTerrain(false); }
         { FRAME_PROFILE(Characters); RenderCharactersClient(); }
@@ -430,13 +553,17 @@ bool NewRenderLogInScene(HDC hDC)
         { FRAME_PROFILE(Characters); ThePetProcess().RenderPets(); }
     }
 
-    BeginSprite();
-    RenderSprites();
-    RenderParticles();
-    EndSprite();
+    if (ShowsLoginWorld())
+    {
+        BeginSprite();
+        RenderSprites();
+        RenderParticles();
+        EndSprite();
+    }
     BeginBitmap();
+    ServerSelectBackdrop().Render();
 
-    if (CCameraMove::GetInstancePtr()->IsTourMode())
+    if (ShowsLoginWorld() && CCameraMove::GetInstancePtr()->IsTourMode())
     {
         g_fMULogoAlpha += 0.02f;
         if (g_fMULogoAlpha > 10.0f) g_fMULogoAlpha = 10.0f;

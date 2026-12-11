@@ -43,6 +43,12 @@
 
 namespace
 {
+// Data\Interface\eq_title_<height>_NN.OZJ, see CFullscreenBackdrop.
+constexpr const wchar_t* TITLE_BACKDROP_ART = L"eq_title";
+} // namespace
+
+namespace
+{
 bool InputDiagnosticsEnabled()
 {
     static const bool enabled = std::getenv("MU_INPUT_DIAGNOSTICS") != nullptr;
@@ -159,6 +165,13 @@ void CUIMng::CreateTitleSceneUI()
     }
     m_pgbLoding->Show();
     m_asprTitle[UIM_TS_121518].Show(false);
+    if (m_titleBackdrop.Load(TITLE_BACKDROP_ART))
+    {
+        for (int i = 0; i < UIM_TS_MAX; ++i)
+        {
+            m_asprTitle[i].Show(false);
+        }
+    }
     m_nScene = UIM_SCENE_TITLE;
 }
 
@@ -166,6 +179,7 @@ void CUIMng::ReleaseTitleSceneUI()
 {
     SAFE_DELETE_ARRAY(m_asprTitle);
     SAFE_DELETE(m_pgbLoding);
+    m_titleBackdrop.Release();
 
     m_nScene = UIM_SCENE_NONE;
 }
@@ -187,6 +201,7 @@ void CUIMng::RenderTitleSceneUI(HDC hDC, DWORD dwNow, DWORD dwTotal)
     mu::GetRenderer().ClearScreen();
     ::BeginBitmap();
 
+    m_titleBackdrop.Render();
     for (int i = 0; i < UIM_TS_MAX; ++i)
     {
         if (i == 2)

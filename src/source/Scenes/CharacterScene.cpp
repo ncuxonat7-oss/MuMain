@@ -31,6 +31,7 @@
 #include "Camera/CameraManager.h"
 #include "Engine/Object/ZzzOpenData.h"
 #include "LoginScene.h"
+#include "LoadingScene.h"
 #include "Camera/CameraProjection.h"
 #include "UI/Scaling/UITransform.h"
 #ifdef _EDITOR
@@ -75,7 +76,9 @@ void StartGame()
             CharacterAttribute->Skin = CharactersClient[SelectedHero].Skin;
             ::wcscpy_s(CharacterAttribute->Name, MAX_USERNAME_SIZE + 1, CharactersClient[SelectedHero].ID);
 
+            LogEnterGameStep("character picked");
             ::ReleaseCharacterSceneData();
+            LogEnterGameStep("character scene released");
             InitLoading = false;
             SceneFlag = LOADING_SCENE;
         }
@@ -205,8 +208,10 @@ void NewMoveCharacterScene()
 
     if (!InitCharacterScene)
     {
+        PresentServerBackdropBeforeCharacterLoad();
         InitCharacterScene = true;
         CreateCharacterScene();
+        LogEnterGameStep("character scene created");
     }
     InitTerrainLight();
     MoveObjects();

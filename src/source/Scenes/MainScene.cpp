@@ -24,6 +24,7 @@
 #include "GameLogic/Pets/w_PetProcess.h"
 #include "Core/Utilities/Log/muConsoleDebug.h"
 #include "Core/Utilities/Log/MuLogger.h"
+#include "LoadingScene.h"
 #include "Core/Utilities/FrameProfiler.h"
 #include "Network/Server/WSclient.h"
 #include "Network/Reconnect/ReconnectManager.h"
@@ -133,6 +134,7 @@ static void InitializeMainScene()
     MU_LOG_INFO(mu::log::Get("scenes"), "Character selected: slot {}", SelectedHero + 1);
 
     InitMainScene = true;
+    LogEnterGameStep("main scene init begin");
 
     MU_LOG_DEBUG(mu::log::Get("network"), "SendRequestJoinMapServer");
 
@@ -181,6 +183,7 @@ static void InitializeMainScene()
     g_ErrorReport.WriteCurrentTime();
 
     g_ConsoleDebug->Write(MCD_NORMAL, L"MainScene Init Success");
+    LogEnterGameStep("main scene init end");
 }
 
 /**

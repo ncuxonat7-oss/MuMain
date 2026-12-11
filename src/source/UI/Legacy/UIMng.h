@@ -15,6 +15,7 @@
 #include "Character/CharMakeWin.h"
 #include "Character/CharInfoBalloonMng.h"
 #include "UI/Windows/ServerMsgWin.h"
+#include "UI/Legacy/FullscreenBackdrop.h"
 
 #define UIM_SCENE_NONE 0
 #define UIM_SCENE_TITLE 1
@@ -47,6 +48,7 @@ public:
 protected:
     CSprite* m_asprTitle;
     CGaugeBar* m_pgbLoding;
+    CFullscreenBackdrop m_titleBackdrop;
     CPList m_WinList;
     bool m_bCursorOnUI;
     bool m_bBlockCharMove;

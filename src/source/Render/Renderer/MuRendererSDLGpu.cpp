@@ -450,6 +450,14 @@ static Uint32 s_dbgVertexUniformPushesThisFrame = 0u;
 static Uint32 s_dbgFragmentUniformPushesThisFrame = 0u;
 static bool s_dbgNullPipelineWarned = false;
 static bool s_frameTimingInitialized = false;
+// MU_PRESENT_TRACE: one INFO line per presented or skipped frame, to match a
+// screen recording against what the client drew (scene transition checks).
+static std::uint64_t s_presentTraceFrame = 0;
+static bool IsPresentTraceEnabled()
+{
+    static const bool enabled = std::getenv("MU_PRESENT_TRACE") != nullptr;
+    return enabled;
+}
 static bool s_frameTimingEnabled = false;
 static bool s_statsEnabled = false;
 static bool s_disableD3D12Culling = false;
@@ -576,6 +584,12 @@ struct RenderCmd
 };
 
 static std::vector<RenderCmd> s_renderCmds;
+// Draw commands recorded before the last mid-frame texture release may hold
+// dangling texture pointers, so EndFrame skips them. Commands recorded after it
+// looked their textures up afresh and are replayed: a frame that releases
+// textures (a scene switch) still shows what was drawn after the release,
+// instead of an empty, black frame.
+static std::size_t s_invalidatedBeforeCommand = 0;
 static constexpr std::size_t kNoDrawCommand = std::numeric_limits<std::size_t>::max();
 static Render::DrawCommandHistory s_previousDrawCommands;
 
@@ -655,7 +669,8 @@ static Render::DrawCommandHistory s_previousDrawCommands;
 [[nodiscard]] static bool MergeAdjacentTriangleCommand(const RenderCmd& command, std::size_t& previousCommand,
                                                        Uint32 vertexStride)
 {
-    if (previousCommand == kNoDrawCommand)
+    // A command from before a texture release is skipped at replay; never grow it.
+    if (previousCommand == kNoDrawCommand || previousCommand < s_invalidatedBeforeCommand)
     {
         return false;
     }
@@ -677,7 +692,8 @@ static Render::DrawCommandHistory s_previousDrawCommands;
 [[nodiscard]] static bool MergeAdjacentQuadCommand(const RenderCmd& command, std::size_t& previousCommand,
                                                    Uint32 vertexStride)
 {
-    if (previousCommand == kNoDrawCommand)
+    // A command from before a texture release is skipped at replay; never grow it.
+    if (previousCommand == kNoDrawCommand || previousCommand < s_invalidatedBeforeCommand)
     {
         return false;
     }
@@ -957,9 +973,14 @@ static std::uint32_t s_nextOwnedDynamicTextureId = kFirstOwnedDynamicTextureId;
     return 0u;
 }
 
-// Flag: set when textures are replaced or unregistered mid-frame. EndFrame skips
-// render replay to avoid dangling GPU resource pointers. Reset at BeginFrame.
+// Flag: set when textures are replaced or unregistered mid-frame. Reset at BeginFrame.
 static bool s_texturesInvalidated = false;
+
+static void MarkTexturesInvalidated()
+{
+    s_texturesInvalidated = true;
+    s_invalidatedBeforeCommand = s_renderCmds.size();
+}
 
 // ---------------------------------------------------------------------------
 // TextureRegistry free functions (exposed for test linkage).
@@ -1033,7 +1054,7 @@ static bool ReleaseOwnedTextureById(std::uint32_t id)
 
     s_textureSizes.erase(id);
     s_ownedTextureIds.erase(owned);
-    s_texturesInvalidated = true;
+    MarkTexturesInvalidated();
     return true;
 }
 
@@ -1058,7 +1079,7 @@ void RegisterTexture(std::uint32_t id, void* pTex)
     if (existing != s_textureMap.end())
     {
         DiscardQueuedTextureUpdates(existing->second);
-        s_texturesInvalidated = true;
+        MarkTexturesInvalidated();
     }
 
     s_textureMap[id] = pTex;
@@ -1083,7 +1104,7 @@ void UnregisterTexture(std::uint32_t id)
     s_textureSizes.erase(id);
     s_ownedTextureIds.erase(id);
     // Mark that GPU resources were freed — deferred commands may hold dangling pointers.
-    s_texturesInvalidated = true;
+    MarkTexturesInvalidated();
 }
 
 void ClearTextureRegistry()
@@ -1095,7 +1116,7 @@ void ClearTextureRegistry()
     s_textureSizes.clear();
     if (hadTextures)
     {
-        s_texturesInvalidated = true;
+        MarkTexturesInvalidated();
     }
 }
 
@@ -1521,6 +1542,7 @@ public:
         s_lastBonePaletteVersion = 0u;
         s_lastBonePaletteRowOffset = 0u;
         s_texturesInvalidated = false; // Reset per-frame texture invalidation flag
+        s_invalidatedBeforeCommand = 0;
         s_dbgDrawCallsThisFrame = 0u;
         s_dbgVtxBytesThisFrame = 0u;
         s_dbgFallbackTextureThisFrame = 0u;
@@ -1556,6 +1578,8 @@ public:
         // If swapchain texture is null, window is minimized/occluded — skip frame.
         if (!s_swapchainTexture)
         {
+            if (IsPresentTraceEnabled())
+                mu::log::Get("render")->info("[present] skipped: no swapchain texture");
             // Debug-level only — this happens normally when window is minimized,
             // and now and then for a visible window while too many frames are in
             // flight. A requested readback stays pending for the next frame that
@@ -1856,11 +1880,12 @@ public:
             SDL_Rect s_currentScissor{0, 0, static_cast<int>(s_swapW), static_cast<int>(s_swapH)};
 
             // Replay state and editor commands after texture invalidation, but skip
-            // game draws because their deferred texture pointers may be dangling.
+            // game draws recorded before it: their texture pointers may be dangling.
             Render::SdlGpuReplayState replayState;
-            for (const auto& cmd : s_renderCmds)
+            for (std::size_t cmdIndex = 0; cmdIndex < s_renderCmds.size(); ++cmdIndex)
             {
-                if (s_texturesInvalidated && IsUnsafeInvalidatedDrawCommand(cmd.type))
+                const RenderCmd& cmd = s_renderCmds[cmdIndex];
+                if (cmdIndex < s_invalidatedBeforeCommand && IsUnsafeInvalidatedDrawCommand(cmd.type))
                 {
                     continue;
                 }
@@ -1984,6 +2009,13 @@ public:
         s_lastFrameStats.samplerBinds = s_dbgSamplerBindsThisFrame;
         s_lastFrameStats.vertexUniformPushes = s_dbgVertexUniformPushesThisFrame;
         s_lastFrameStats.fragmentUniformPushes = s_dbgFragmentUniformPushesThisFrame;
+        if (IsPresentTraceEnabled())
+        {
+            mu::log::Get("render")->info(
+                "[present] frame={} requested={} submitted={} commands={} vertexReady={} pass={} size={}x{}",
+                ++s_presentTraceFrame, s_dbgDrawCallsThisFrame, s_dbgGpuDrawCallsThisFrame, s_renderCmds.size(),
+                vertexDataReady, renderPassCompleted, s_swapW, s_swapH);
+        }
         if (IsFrameTimingEnabled())
         {
             const auto milliseconds = [](auto begin, auto end)
