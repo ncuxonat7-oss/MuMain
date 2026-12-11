@@ -450,6 +450,14 @@ static Uint32 s_dbgVertexUniformPushesThisFrame = 0u;
 static Uint32 s_dbgFragmentUniformPushesThisFrame = 0u;
 static bool s_dbgNullPipelineWarned = false;
 static bool s_frameTimingInitialized = false;
+// MU_PRESENT_TRACE: one INFO line per presented or skipped frame, to match a
+// screen recording against what the client drew (scene transition checks).
+static std::uint64_t s_presentTraceFrame = 0;
+static bool IsPresentTraceEnabled()
+{
+    static const bool enabled = std::getenv("MU_PRESENT_TRACE") != nullptr;
+    return enabled;
+}
 static bool s_frameTimingEnabled = false;
 static bool s_statsEnabled = false;
 static bool s_disableD3D12Culling = false;
@@ -1556,6 +1564,8 @@ public:
         // If swapchain texture is null, window is minimized/occluded — skip frame.
         if (!s_swapchainTexture)
         {
+            if (IsPresentTraceEnabled())
+                mu::log::Get("render")->info("[present] skipped: no swapchain texture");
             // Debug-level only — this happens normally when window is minimized,
             // and now and then for a visible window while too many frames are in
             // flight. A requested readback stays pending for the next frame that
@@ -1984,6 +1994,13 @@ public:
         s_lastFrameStats.samplerBinds = s_dbgSamplerBindsThisFrame;
         s_lastFrameStats.vertexUniformPushes = s_dbgVertexUniformPushesThisFrame;
         s_lastFrameStats.fragmentUniformPushes = s_dbgFragmentUniformPushesThisFrame;
+        if (IsPresentTraceEnabled())
+        {
+            mu::log::Get("render")->info(
+                "[present] frame={} requested={} submitted={} commands={} vertexReady={} pass={} size={}x{}",
+                ++s_presentTraceFrame, s_dbgDrawCallsThisFrame, s_dbgGpuDrawCallsThisFrame, s_renderCmds.size(),
+                vertexDataReady, renderPassCompleted, s_swapW, s_swapH);
+        }
         if (IsFrameTimingEnabled())
         {
             const auto milliseconds = [](auto begin, auto end)
