@@ -1503,6 +1503,7 @@ void RenderScene(HDC hDC)
     try
     {
         g_Luminosity = sinf(WorldTime * 0.004f) * 0.15f + 0.6f;
+        ReleaseFinishedLoadingScene();
         switch (SceneFlag)
         {
         case WEBZEN_SCENE:

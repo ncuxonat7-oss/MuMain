@@ -27,4 +27,10 @@ public:
     void Render();
 };
 
+// The renderer submits a frame's draw commands in EndFrame(), after RenderScene()
+// returns, so the loading picture and its textures must outlive the frame that
+// shows it. The loading frame only switches the scene; this releases the
+// picture at the start of the next frame, before the world load blocks.
+void ReleaseFinishedLoadingScene();
+
 #endif // !defined(AFX_LOADINGSCENE_H__D5107C47_C7D8_49B8_8056_B21DDC7DACE0__INCLUDED_)

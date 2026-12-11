@@ -108,6 +108,17 @@ extern int LoadingWorld;
 extern bool FogEnable;
 extern EGameScene SceneFlag;
 
+void ReleaseFinishedLoadingScene()
+{
+    CUIMng& rUIMng = CUIMng::Instance();
+    if (rUIMng.m_pLoadingScene == nullptr || SceneFlag == LOADING_SCENE)
+        return;
+
+    SAFE_DELETE(rUIMng.m_pLoadingScene);
+    for (int i = 0; i < LDS_BACK_MAX; ++i)
+        ::DeleteBitmap(BITMAP_TITLE + i);
+}
+
 void LoadingScene(HDC hDC)
 {
     g_ConsoleDebug->Write(MCD_NORMAL, L"LoadingScene_Start");
@@ -153,11 +164,8 @@ void LoadingScene(HDC hDC)
 #endif
     UI::Reconnect::RenderDialog();
 
-    SAFE_DELETE(rUIMng.m_pLoadingScene);
-
+    // The picture stays loaded until the next frame: see ReleaseFinishedLoadingScene().
     SceneFlag = MAIN_SCENE;
-    for (int i = 0; i < 4; ++i)
-        ::DeleteBitmap(BITMAP_TITLE + i);
 
     ::ClearInput();
 
