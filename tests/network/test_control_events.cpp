@@ -253,3 +253,56 @@ TEST_CASE("Control events describe the steps of a trade [network][control-events
     CHECK(FieldsOf(recorded[2])["change"] == "closed");
     CHECK(FieldsOf(recorded[2])["result"] == "completed");
 }
+
+
+TEST_CASE("Hit attribution never infers an incoming source from an animation [network][control-events]")
+{
+    for (const bool participantRouting : {false, true})
+    {
+        const auto incoming = Events::AttributeHit(512, 512, participantRouting, true);
+        REQUIRE(incoming);
+        CHECK(incoming->direction == Events::Direction::Received);
+        CHECK(incoming->attackerKey == -1);
+        CHECK(incoming->evidence == Events::HitAttackerEvidence::Unknown);
+    }
+}
+
+TEST_CASE("Participant routing attributes delayed outgoing damage without a live swing [network][control-events]")
+{
+    const auto outgoing = Events::AttributeHit(512, 514, true, false);
+    REQUIRE(outgoing);
+    CHECK(outgoing->direction == Events::Direction::Dealt);
+    CHECK(outgoing->attackerKey == 512);
+    CHECK(outgoing->evidence == Events::HitAttackerEvidence::ParticipantRouting);
+    CHECK_FALSE(Events::AttributeHit(512, 514, false, false));
+    CHECK_FALSE(Events::AttributeHit(512, -1, true, true));
+
+    const auto legacy = Events::AttributeHit(512, 514, false, true);
+    REQUIRE(legacy);
+    CHECK(legacy->evidence == Events::HitAttackerEvidence::LocalActionHint);
+}
+
+TEST_CASE("Hit events keep separate packets and expose the evidence [network][control-events]")
+{
+    const RingFixture fixture;
+    for (int i = 0; i < 3; ++i)
+    {
+        Events::RecordHit(Events::Direction::Dealt, 512, 514, 15, 140, false, false,
+                          Events::HitAttackerEvidence::ParticipantRouting, 2);
+    }
+    Events::RecordHit(Events::Direction::Received, -1, 512, 0, 12, false, false);
+
+    const auto events = Events::Since(0);
+    REQUIRE(events.size() == 4);
+    for (std::size_t i = 0; i < 3; ++i)
+    {
+        const auto fields = FieldsOf(events[i]);
+        CHECK(fields["attacker"]["id"] == 512);
+        CHECK(fields["target"]["id"] == 514);
+        CHECK(fields["attacker_evidence"] == "participant_routing");
+        CHECK(fields["damage_type"] == 2);
+    }
+    const auto incoming = FieldsOf(events[3]);
+    CHECK(incoming["attacker"]["id"] == -1);
+    CHECK(incoming["attacker_evidence"] == "unknown");
+}

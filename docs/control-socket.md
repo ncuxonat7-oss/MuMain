@@ -232,3 +232,21 @@ When one of those functions is rewritten:
   250 ms between automation steps). Do not remove that pacing.
 - Attacks are refused inside a safe zone; `state`'s `safe_zone` flag says when
   the character is in one, and `attack` answers `not_allowed` there.
+
+
+### Hit attribution
+
+Only for a server verified to deliver damage messages to the damage source
+and the recipient (for example, OpenMU's standard hit path), set
+MU_CONTROL_HIT_PARTICIPANTS_ONLY=1 in the test client's environment. An
+outgoing hit then carries attacker_evidence=participant_routing, including
+damage delivered after the local animation has ended. Without this setting,
+the previous outgoing action hint is retained and labeled local_action_hint.
+
+Legacy hit messages identify the target, not its attacker. A received hit
+therefore uses attacker.id=-1 and attacker_evidence=unknown rather than
+reusing the last animation as a source. The damage_type field is the
+client presentation value when recorded; it is not a skill or projectile ID.
+One event is retained per recorded damage message, including repeated
+messages for the same target. This does not invent separate events for
+projectiles which the server combined or did not report.

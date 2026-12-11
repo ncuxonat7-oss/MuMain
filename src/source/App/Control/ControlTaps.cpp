@@ -13,6 +13,7 @@
 #include "Network/Server/WSclient.h"
 #include "World/MapInfra/MapManager.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -45,38 +46,33 @@ void RecordAttackDamage(int attackerIndex, int targetKey, int damage, int shield
         return;
     }
 
-    const int attackerKey = KeyOfIndex(attackerIndex);
-    const bool heroWasHit = targetKey == HeroKey;
-
-    // The damage packet names only the target, so the attacker comes from
-    // the action packet that preceded it (`AttackPlayer`), and otherwise
-    // from the target this character is acting on — but only while its own
-    // swing is playing. `ActionTarget` alone is sticky: it outlives the
-    // swing that set it, and a third party hitting the same monster would
-    // then be reported as this character's blow.
-    const bool swinging = GameLogic::Automation::IsSwingInProgress();
-    const bool heroAttacked =
-        !heroWasHit &&
-        (attackerKey == HeroKey || (swinging && ActionTarget >= 0 && ActionTarget == FindCharacterIndex(targetKey)));
-
-    if (!heroAttacked && !heroWasHit)
+    // Leave generic servers on the existing best-effort outbound behavior.
+    // Only a known source/receiver-only transport can identify outbound
+    // damage without relying on the (often already finished) local swing.
+    static const bool ParticipantRouting = [] {
+        const char* mode = std::getenv("MU_CONTROL_HIT_PARTICIPANTS_ONLY");
+        return mode != nullptr && std::strcmp(mode, "1") == 0;
+    }();
+    bool localActionHint = false;
+    if (!ParticipantRouting && targetKey != HeroKey)
     {
-        // A fight between two other objects is noise for a scenario about
-        // this client's character.
+        localActionHint = KeyOfIndex(attackerIndex) == HeroKey ||
+                          (GameLogic::Automation::IsSwingInProgress() && ActionTarget >= 0 &&
+                           ActionTarget == FindCharacterIndex(targetKey));
+    }
+
+    const auto attribution = AttributeHit(HeroKey, targetKey, ParticipantRouting, localActionHint);
+    if (!attribution)
+    {
         return;
     }
 
     const bool critical = damageType == CriticalDamageType || damageType == ExcellentDamageType;
-    // `AttackPlayer` is whoever acted last, which is not the attacker when
-    // the character itself is swinging; name the hero in that case.
-    const int reportedAttacker = heroAttacked ? HeroKey : attackerKey;
-    // The packet's success bit marks the presentation the client plays, not
-    // whether the blow landed; zero damage is what a miss looks like.
     const bool missed = damage <= 0 && shieldDamage <= 0;
-    RecordHit(heroAttacked ? Direction::Dealt : Direction::Received, reportedAttacker, targetKey, damage, shieldDamage,
-              critical, missed);
+    RecordHit(attribution->direction, attribution->attackerKey, targetKey, damage, shieldDamage, critical, missed,
+              attribution->evidence, damageType);
 
-    if (heroWasHit)
+    if (attribution->direction == Direction::Received)
     {
         RecordHeroStats();
     }

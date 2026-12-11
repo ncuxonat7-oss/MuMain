@@ -184,7 +184,7 @@ void Reset()
 }
 
 void RecordHit(Direction direction, int attackerKey, int targetKey, int damage, int shieldDamage, bool critical,
-               bool missed)
+               bool missed, HitAttackerEvidence evidence, int damageType)
 {
     if (!IsEnabled())
     {
@@ -195,6 +195,22 @@ void RecordHit(Direction direction, int attackerKey, int targetKey, int damage, 
     fields["direction"] = direction == Direction::Dealt ? "dealt" : "received";
     fields["attacker"] = DescribeObject(attackerKey);
     fields["target"] = DescribeObject(targetKey);
+    switch (evidence)
+    {
+    case HitAttackerEvidence::ParticipantRouting:
+        fields["attacker_evidence"] = "participant_routing";
+        break;
+    case HitAttackerEvidence::LocalActionHint:
+        fields["attacker_evidence"] = "local_action_hint";
+        break;
+    default:
+        fields["attacker_evidence"] = "unknown";
+        break;
+    }
+    if (damageType >= 0)
+    {
+        fields["damage_type"] = damageType;
+    }
     fields["damage"] = damage;
     fields["shield_damage"] = shieldDamage;
     fields["critical"] = critical;

@@ -32,6 +32,46 @@ enum class Direction : std::uint8_t
     Received,
 };
 
+enum class HitAttackerEvidence : std::uint8_t
+{
+    Unknown,
+    LocalActionHint,
+    ParticipantRouting,
+};
+
+struct HitAttribution
+{
+    Direction direction;
+    int attackerKey;
+    HitAttackerEvidence evidence;
+};
+
+// Legacy damage messages carry the receiver's key, not the source. Some
+// servers (e.g. OpenMU) send this message only to the receiver and the
+// damage source. Opt in to that contract only on a known server.
+[[nodiscard]] constexpr std::optional<HitAttribution> AttributeHit(int heroKey, int targetKey,
+                                                                   bool participantRouting, bool localActionHint)
+{
+    if (heroKey < 0 || targetKey < 0)
+    {
+        return std::nullopt;
+    }
+    if (targetKey == heroKey)
+    {
+        return HitAttribution{Direction::Received, -1, HitAttackerEvidence::Unknown};
+    }
+    if (participantRouting)
+    {
+        return HitAttribution{Direction::Dealt, heroKey, HitAttackerEvidence::ParticipantRouting};
+    }
+    if (localActionHint)
+    {
+        return HitAttribution{Direction::Dealt, heroKey, HitAttackerEvidence::LocalActionHint};
+    }
+    return std::nullopt;
+}
+
+
 // What the event stream says about an object the client knows. Filled in by
 // the resolver the control server installs (App/Control/ControlObjects),
 // so this file stays free of the engine's globals and stays testable.
@@ -90,7 +130,7 @@ void NoteTeleport();
 void Reset();
 
 void RecordHit(Direction direction, int attackerKey, int targetKey, int damage, int shieldDamage, bool critical,
-               bool missed);
+               bool missed, HitAttackerEvidence evidence = HitAttackerEvidence::Unknown, int damageType = -1);
 void RecordDeath(int victimKey, int killerKey);
 void RecordChat(const wchar_t* sender, const wchar_t* text, std::string_view kind);
 // `maximum` may be negative when the stat has no maximum (level, zen, …).
