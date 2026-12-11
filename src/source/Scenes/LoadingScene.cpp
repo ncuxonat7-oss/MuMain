@@ -6,6 +6,8 @@
 
 #include "LoadingScene.h"
 
+#include <random>
+
 #include "Core/Input/Input.h"
 #include "UI/Legacy/UIMng.h"
 #include "Render/Renderer/MuRenderer.h"
@@ -23,8 +25,31 @@
 
 namespace
 {
-// Data\Interface\eq_loading_<height>_NN.OZJ, see CFullscreenBackdrop.
+// Data\Interface\eq_loading_<variant>_<height>_NN.OZJ, see CFullscreenBackdrop.
+// One variant is picked at random per client session; a missing variant falls
+// through to the next one, then to the single-picture eq_loading_<height>_NN.
 constexpr const wchar_t* LOADING_BACKDROP_ART = L"eq_loading";
+constexpr int LOADING_BACKDROP_VARIANTS = 3;
+constexpr size_t VARIANT_NAME_LENGTH = 64;
+
+int SessionVariantStart()
+{
+    static const int start = static_cast<int>(std::random_device{}() % LOADING_BACKDROP_VARIANTS);
+    return start;
+}
+
+bool LoadSessionBackdrop(CFullscreenBackdrop& backdrop)
+{
+    for (int i = 0; i < LOADING_BACKDROP_VARIANTS; ++i)
+    {
+        const int variant = (SessionVariantStart() + i) % LOADING_BACKDROP_VARIANTS + 1;
+        wchar_t name[VARIANT_NAME_LENGTH] = {};
+        mu_swprintf_s(name, L"%ls_%d", LOADING_BACKDROP_ART, variant);
+        if (backdrop.Load(name))
+            return true;
+    }
+    return backdrop.Load(LOADING_BACKDROP_ART);
+}
 } // namespace
 
 CLoadingScene::CLoadingScene()
@@ -37,7 +62,7 @@ CLoadingScene::~CLoadingScene()
 
 void CLoadingScene::Create()
 {
-    if (m_backdrop.Load(LOADING_BACKDROP_ART))
+    if (LoadSessionBackdrop(m_backdrop))
         return;
 
     CInput rInput = CInput::Instance();

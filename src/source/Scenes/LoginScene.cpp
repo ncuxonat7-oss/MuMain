@@ -31,6 +31,22 @@
 #include "UI/NewUI/NewUISystem.h"
 #include "UI/NewUI/Dialogs/NewUICommonMessageBox.h"
 #include "UI/Scaling/UITransform.h"
+#include "UI/Legacy/ServerSelectBackdrop.h"
+
+namespace
+{
+// Our 2D animated server-select art; without its files the 3D login map stays.
+CServerSelectBackdrop& ServerSelectBackdrop()
+{
+    static CServerSelectBackdrop backdrop;
+    return backdrop;
+}
+
+bool ShowsLoginWorld()
+{
+    return !ServerSelectBackdrop().IsLoaded();
+}
+} // namespace
 
 // External declarations
 extern int DeleteGuildIndex;
@@ -283,6 +299,7 @@ void CreateLogInScene()
     OpenLogoSceneData();
 
     CUIMng::Instance().CreateLoginScene();
+    ServerSelectBackdrop().Load();
 
     CurrentProtocolState = REQUEST_JOIN_SERVER;
     CreateSocket(szServerIpAddress, g_ServerPort);
@@ -357,6 +374,7 @@ void NewMoveLogInScene()
         // Tear down the login scene data before asking the server for the
         // account characters, otherwise a fast reply can be cleared again.
         ReleaseLogoSceneData();
+        ServerSelectBackdrop().Release();
 
         SceneFlag = CHARACTER_SCENE;
         CurrentProtocolState = REQUEST_CHARACTERS_LIST;
@@ -403,7 +421,7 @@ bool NewRenderLogInScene(HDC hDC)
     // don't restrict the render loop.
     ResetFrustrumBoundsFullTerrain();
 
-    if (!CUIMng::Instance().m_CreditWin.IsShow())
+    if (ShowsLoginWorld() && !CUIMng::Instance().m_CreditWin.IsShow())
     {
         { FRAME_PROFILE(Terrain); RenderTerrain(false); }
         { FRAME_PROFILE(Characters); RenderCharactersClient(); }
@@ -430,13 +448,17 @@ bool NewRenderLogInScene(HDC hDC)
         { FRAME_PROFILE(Characters); ThePetProcess().RenderPets(); }
     }
 
-    BeginSprite();
-    RenderSprites();
-    RenderParticles();
-    EndSprite();
+    if (ShowsLoginWorld())
+    {
+        BeginSprite();
+        RenderSprites();
+        RenderParticles();
+        EndSprite();
+    }
     BeginBitmap();
+    ServerSelectBackdrop().Render();
 
-    if (CCameraMove::GetInstancePtr()->IsTourMode())
+    if (ShowsLoginWorld() && CCameraMove::GetInstancePtr()->IsTourMode())
     {
         g_fMULogoAlpha += 0.02f;
         if (g_fMULogoAlpha > 10.0f) g_fMULogoAlpha = 10.0f;

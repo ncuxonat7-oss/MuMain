@@ -5,6 +5,7 @@
 
 #include <array>
 
+#include "Core/Globals/_TextureIndex.h"
 #include "Render/Renderer/MuRenderer.h"
 
 /**
@@ -28,7 +29,11 @@
 class CFullscreenBackdrop
 {
 public:
-    CFullscreenBackdrop() = default;
+    /** @param textureBase first of MAX_TILES texture slots this backdrop owns. */
+    explicit CFullscreenBackdrop(int textureBase = BITMAP_BACKDROP)
+        : m_textureBase(textureBase)
+    {
+    }
     ~CFullscreenBackdrop();
     CFullscreenBackdrop(const CFullscreenBackdrop&) = delete;
     CFullscreenBackdrop& operator=(const CFullscreenBackdrop&) = delete;
@@ -43,6 +48,19 @@ public:
     bool IsLoaded() const
     {
         return m_tileCount > 0;
+    }
+
+    /** @brief Where the whole art lands on screen (may extend past the window edges). */
+    struct ScreenRect
+    {
+        float left;
+        float top;
+        float right;
+        float bottom;
+    };
+    ScreenRect GetScreenRect() const
+    {
+        return m_screenRect;
     }
 
     static constexpr int MAX_TILES = 15;
@@ -62,5 +80,7 @@ private:
     using TileQuad = std::array<mu::Vertex2D, QUAD_CORNERS>;
 
     std::array<TileQuad, MAX_TILES> m_tiles{};
+    int m_textureBase;
     int m_tileCount = 0;
+    ScreenRect m_screenRect{};
 };

@@ -25,7 +25,9 @@ constexpr int SET_COUNT = static_cast<int>(SET_HEIGHTS.size());
 constexpr int TILE_SIZE = 1024;
 static_assert(BITMAP_BACKDROP_END - BITMAP_BACKDROP >= CFullscreenBackdrop::MAX_TILES,
               "Backdrop texture range too small");
-static_assert(BITMAP_BACKDROP_END < BITMAP_INTERFACE_TEXTURE_END, "Interface texture range overflow");
+static_assert(BITMAP_SERVER_BACKDROP_FX - BITMAP_SERVER_BACKDROP >= CFullscreenBackdrop::MAX_TILES,
+              "Server backdrop texture range too small");
+static_assert(BITMAP_SERVER_BACKDROP_END < BITMAP_INTERFACE_TEXTURE_END, "Interface texture range overflow");
 constexpr size_t TILE_PATH_LENGTH = 128;
 constexpr std::uint32_t OPAQUE_WHITE = 0xFFFFFFFF;
 
@@ -102,7 +104,7 @@ bool CFullscreenBackdrop::LoadSet(const wchar_t* artName, const ArtSet& set)
     {
         wchar_t path[TILE_PATH_LENGTH] = {};
         mu_swprintf_s(path, L"Interface\\%ls_%d_%02d.jpg", artName, set.height, i + 1);
-        if (!LoadBitmap(path, BITMAP_BACKDROP + i, GL_LINEAR, GL_CLAMP_TO_EDGE, false))
+        if (!LoadBitmap(path, m_textureBase + i, GL_LINEAR, GL_CLAMP_TO_EDGE, false))
         {
             UnloadTiles(i);
             return false;
@@ -120,6 +122,9 @@ void CFullscreenBackdrop::LayoutSet(const ArtSet& set)
     const float originX = (static_cast<float>(WindowWidth) - set.width * scale) / 2.0f;
     const float originTop =
         static_cast<float>(WindowHeight) - (static_cast<float>(WindowHeight) - set.height * scale) / 2.0f;
+
+    m_screenRect = {std::round(originX), std::round(originTop), std::round(originX + set.width * scale),
+                    std::round(originTop - set.height * scale)};
 
     const int columns = TileCount(set.width);
     for (int i = 0; i < m_tileCount; ++i)
@@ -139,7 +144,7 @@ void CFullscreenBackdrop::LayoutSet(const ArtSet& set)
         const float bottom = std::round(originTop - (artTop + height) * scale);
 
         // Textures are padded to a power of two; only the art part is sampled.
-        const BITMAP_t* texture = Bitmaps.FindTexture(BITMAP_BACKDROP + i);
+        const BITMAP_t* texture = Bitmaps.FindTexture(m_textureBase + i);
         const float maxU = width / texture->Width;
         const float maxV = height / texture->Height;
 
@@ -164,7 +169,7 @@ void CFullscreenBackdrop::Render()
     }
     for (int i = 0; i < m_tileCount; ++i)
     {
-        const int texture = BITMAP_BACKDROP + i;
+        const int texture = m_textureBase + i;
         BindTexture(texture);
         mu::GetRenderer().RenderQuad2D(m_tiles[i], static_cast<std::uint32_t>(texture));
     }
@@ -180,6 +185,6 @@ void CFullscreenBackdrop::UnloadTiles(int count)
 {
     for (int i = 0; i < count; ++i)
     {
-        DeleteBitmap(BITMAP_BACKDROP + i);
+        DeleteBitmap(m_textureBase + i);
     }
 }
