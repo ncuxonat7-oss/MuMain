@@ -108,10 +108,40 @@ extern int LoadingWorld;
 extern bool FogEnable;
 extern EGameScene SceneFlag;
 
+namespace
+{
+// The main scene draws nothing until the server places the hero and the world
+// is loaded (LoadingWorld above 30); the picture covers that wait.
+bool IsWaitingForWorld()
+{
+    return SceneFlag == MAIN_SCENE && LoadingWorld > 30;
+}
+
+void RenderLoadingPicture(CLoadingScene& scene)
+{
+    ::BeginOpengl();
+    mu::GetRenderer().ClearScreen();
+    ::BeginBitmap();
+    scene.Render();
+    ::EndBitmap();
+    ::EndOpengl();
+}
+} // namespace
+
+bool RenderPendingLoadingScene()
+{
+    CUIMng& rUIMng = CUIMng::Instance();
+    if (rUIMng.m_pLoadingScene == nullptr || !IsWaitingForWorld())
+        return false;
+
+    RenderLoadingPicture(*rUIMng.m_pLoadingScene);
+    return true;
+}
+
 void ReleaseFinishedLoadingScene()
 {
     CUIMng& rUIMng = CUIMng::Instance();
-    if (rUIMng.m_pLoadingScene == nullptr || SceneFlag == LOADING_SCENE)
+    if (rUIMng.m_pLoadingScene == nullptr || SceneFlag == LOADING_SCENE || IsWaitingForWorld())
         return;
 
     SAFE_DELETE(rUIMng.m_pLoadingScene);
@@ -141,14 +171,7 @@ void LoadingScene(HDC hDC)
     }
 
     FogEnable = false;
-    ::BeginOpengl();
-    mu::GetRenderer().ClearScreen();
-    ::BeginBitmap();
-
-    rUIMng.m_pLoadingScene->Render();
-
-    ::EndBitmap();
-    ::EndOpengl();
+    RenderLoadingPicture(*rUIMng.m_pLoadingScene);
 #ifdef _EDITOR
     // Always render ImGui (shows "Open Editor" button when closed, or full UI when open)
     g_MuEditorCore.Render();
@@ -164,7 +187,8 @@ void LoadingScene(HDC hDC)
 #endif
     UI::Reconnect::RenderDialog();
 
-    // The picture stays loaded until the next frame: see ReleaseFinishedLoadingScene().
+    // The picture stays loaded and keeps being drawn until the world is ready:
+    // see RenderPendingLoadingScene() and ReleaseFinishedLoadingScene().
     SceneFlag = MAIN_SCENE;
 
     ::ClearInput();

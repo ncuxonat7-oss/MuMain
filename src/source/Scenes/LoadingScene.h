@@ -27,10 +27,19 @@ public:
     void Render();
 };
 
-// The renderer submits a frame's draw commands in EndFrame(), after RenderScene()
-// returns, so the loading picture and its textures must outlive the frame that
-// shows it. The loading frame only switches the scene; this releases the
-// picture at the start of the next frame, before the world load blocks.
+// The loading frame only switches to the main scene; the picture outlives it.
+// The main scene draws nothing until the server places the hero and the world
+// is loaded, and the SDL GPU renderer presents a cleared frame when nothing is
+// drawn, so the main scene keeps drawing the picture over that wait. The last
+// presented picture also stays on screen while the world load blocks.
+
+// Draws the loading picture while the main scene waits for the world.
+// Returns false when there is nothing to draw.
+bool RenderPendingLoadingScene();
+
+// Releases the picture once the world can be drawn (or the scene left the
+// game). Called at the start of a frame, after the frames that drew the
+// picture were submitted.
 void ReleaseFinishedLoadingScene();
 
 #endif // !defined(AFX_LOADINGSCENE_H__D5107C47_C7D8_49B8_8056_B21DDC7DACE0__INCLUDED_)
