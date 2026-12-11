@@ -620,6 +620,10 @@ static bool RenderCurrentScene(HDC hDC)
         if (!Success)
             RenderPendingLoadingScene();
     }
+    else if (SceneFlag == LOADING_SCENE)
+    {
+        RenderStartingLoadingScene();
+    }
 
     g_PhysicsManager.Render();
     return Success;

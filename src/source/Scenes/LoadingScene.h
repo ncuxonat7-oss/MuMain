@@ -33,6 +33,14 @@ public:
 // drawn, so the main scene keeps drawing the picture over that wait. The last
 // presented picture also stays on screen while the world load blocks.
 
+// Draws the loading picture already in the frame where the character was
+// picked (the scene switches to loading mid-frame and would otherwise present
+// an empty frame). Returns false outside the loading scene.
+bool RenderStartingLoadingScene();
+
+// Writes one INFO line of the map entry timeline ("Enter game: <step>").
+void LogEnterGameStep(const char* step);
+
 // Draws the loading picture while the main scene waits for the world.
 // Returns false when there is nothing to draw.
 bool RenderPendingLoadingScene();

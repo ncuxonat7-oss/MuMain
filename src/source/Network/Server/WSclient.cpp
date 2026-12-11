@@ -73,6 +73,7 @@
 #include "GameLogic/Social/GambleSystem.h"
 #include "GameLogic/Quests/QuestMng.h"
 #include "Scenes/SceneCommon.h"
+#include "Scenes/LoadingScene.h"
 #ifdef PBG_ADD_SECRETBUFF
 #include "FatigueTimeSystem.h"
 #endif // PBG_ADD_SECRETBUFF
@@ -1132,7 +1133,9 @@ BOOL ReceiveJoinMapServer(std::span<const BYTE> ReceiveBuffer)
     CharacterMachine->Gold = Data->Gold;
 
     gMapManager.WorldActive = Data->Map;
+    LogEnterGameStep("server placed the hero, world load begin");
     gMapManager.LoadWorld(gMapManager.WorldActive);
+    LogEnterGameStep("world load end");
 
     if (gMapManager.WorldActive == WD_34CRYWOLF_1ST)
     {

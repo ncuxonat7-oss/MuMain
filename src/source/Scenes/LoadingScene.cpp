@@ -141,6 +141,49 @@ void RenderLoadingPicture(CLoadingScene& scene)
 }
 } // namespace
 
+void LogEnterGameStep(const char* step)
+{
+    MU_LOG_INFO(mu::log::Get("scenes"), "Enter game: {}", step);
+}
+
+namespace
+{
+// Loads the old LSBg pictures and the HD backdrop once per map entry.
+void CreateLoadingSceneOnce()
+{
+    if (InitLoading)
+        return;
+
+    LogEnterGameStep("loading scene create begin");
+    CUIMng& rUIMng = CUIMng::Instance();
+    LoadingWorld = 9999999;
+
+    InitLoading = true;
+    LoadBitmap(L"Interface\\LSBg01.JPG", BITMAP_TITLE, GL_LINEAR);
+    LoadBitmap(L"Interface\\LSBg02.JPG", BITMAP_TITLE + 1, GL_LINEAR);
+    LoadBitmap(L"Interface\\LSBg03.JPG", BITMAP_TITLE + 2, GL_LINEAR);
+    LoadBitmap(L"Interface\\LSBg04.JPG", BITMAP_TITLE + 3, GL_LINEAR);
+
+    ::StopMp3(MUSIC_LOGIN_THEME);
+    LogEnterGameStep("loading scene music stopped");
+
+    rUIMng.m_pLoadingScene = new CLoadingScene;
+    rUIMng.m_pLoadingScene->Create();
+    LogEnterGameStep("loading scene create end");
+}
+} // namespace
+
+bool RenderStartingLoadingScene()
+{
+    if (SceneFlag != LOADING_SCENE)
+        return false;
+
+    CreateLoadingSceneOnce();
+    RenderLoadingPicture(*CUIMng::Instance().m_pLoadingScene);
+    LogEnterGameStep("picture drawn in the selection frame");
+    return true;
+}
+
 bool RenderPendingLoadingScene()
 {
     CUIMng& rUIMng = CUIMng::Instance();
@@ -160,28 +203,16 @@ void ReleaseFinishedLoadingScene()
     SAFE_DELETE(rUIMng.m_pLoadingScene);
     for (int i = 0; i < LDS_BACK_MAX; ++i)
         ::DeleteBitmap(BITMAP_TITLE + i);
+    LogEnterGameStep("world ready, loading picture released");
 }
 
 void LoadingScene(HDC hDC)
 {
     g_ConsoleDebug->Write(MCD_NORMAL, L"LoadingScene_Start");
+    LogEnterGameStep("loading frame begin");
 
     CUIMng& rUIMng = CUIMng::Instance();
-    if (!InitLoading)
-    {
-        LoadingWorld = 9999999;
-
-        InitLoading = true;
-        LoadBitmap(L"Interface\\LSBg01.JPG", BITMAP_TITLE, GL_LINEAR);
-        LoadBitmap(L"Interface\\LSBg02.JPG", BITMAP_TITLE + 1, GL_LINEAR);
-        LoadBitmap(L"Interface\\LSBg03.JPG", BITMAP_TITLE + 2, GL_LINEAR);
-        LoadBitmap(L"Interface\\LSBg04.JPG", BITMAP_TITLE + 3, GL_LINEAR);
-
-        ::StopMp3(MUSIC_LOGIN_THEME);
-
-        rUIMng.m_pLoadingScene = new CLoadingScene;
-        rUIMng.m_pLoadingScene->Create();
-    }
+    CreateLoadingSceneOnce();
 
     FogEnable = false;
     RenderLoadingPicture(*rUIMng.m_pLoadingScene);
@@ -207,6 +238,7 @@ void LoadingScene(HDC hDC)
     if (mu::GetRenderer().IsFrameActive())
     {
         mu::GetRenderer().EndFrame();
+        LogEnterGameStep("loading picture presented");
         mu::GetRenderer().BeginFrame();
         RenderLoadingPicture(*rUIMng.m_pLoadingScene);
     }
