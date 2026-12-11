@@ -613,8 +613,7 @@ static bool RenderCurrentScene(HDC hDC)
     else if (SceneFlag == CHARACTER_SCENE)
     {
         Success = NewRenderCharacterScene(hDC);
-        if (!Success)
-            RenderServerBackdropWhileCharactersLoad();
+        RenderServerBackdropOverCharacterScene(Success);
     }
     else if (SceneFlag == MAIN_SCENE)
     {

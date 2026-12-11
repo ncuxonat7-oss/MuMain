@@ -136,24 +136,24 @@ float CServerSelectBackdrop::LoopTime() const
     return std::fmod(elapsed.count(), LOOP_SECONDS);
 }
 
-void CServerSelectBackdrop::Render()
+void CServerSelectBackdrop::Render(float alpha)
 {
-    if (!IsLoaded())
+    if (!IsLoaded() || alpha <= 0.0f)
         return;
 
-    m_picture.Render();
+    m_picture.Render(alpha);
 
     EnableAlphaBlend(); // additive: the layers only add light
     const float now = LoopTime();
 
     const float breath = 0.5f - 0.5f * std::cos(TAU * GLOW_BREATHS_PER_LOOP * now / LOOP_SECONDS);
-    RenderLayer(GLOW_LAYER, GLOW_MIN + GLOW_RANGE * breath, TURQUOISE_R, TURQUOISE_G, TURQUOISE_B);
+    RenderLayer(GLOW_LAYER, alpha * (GLOW_MIN + GLOW_RANGE * breath), TURQUOISE_R, TURQUOISE_G, TURQUOISE_B);
 
     for (const Flash& flash : FLASHES)
     {
         // Seconds since this flash, wrapped so a flash near the loop end fades over the seam.
         const float since = std::fmod(now - flash.loopShare * LOOP_SECONDS + LOOP_SECONDS, LOOP_SECONDS);
-        const float level = flash.strength * FlashEnvelope(since);
+        const float level = alpha * flash.strength * FlashEnvelope(since);
         if (level > 0.0f)
             RenderLayer(flash.skyLayer, level, FLASH_R, FLASH_G, FLASH_B);
     }

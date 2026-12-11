@@ -26,7 +26,8 @@ public:
 
     bool Load();
     void Release();
-    void Render();
+    /** @brief Draws the picture and its lights; below 1 @p alpha fades all of it. */
+    void Render(float alpha = 1.0f);
     bool IsLoaded() const
     {
         return m_picture.IsLoaded();

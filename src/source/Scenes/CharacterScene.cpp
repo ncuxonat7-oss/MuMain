@@ -208,8 +208,10 @@ void NewMoveCharacterScene()
 
     if (!InitCharacterScene)
     {
+        PresentServerBackdropBeforeCharacterLoad();
         InitCharacterScene = true;
         CreateCharacterScene();
+        LogEnterGameStep("character scene created");
     }
     InitTerrainLight();
     MoveObjects();
