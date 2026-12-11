@@ -84,29 +84,20 @@ bool IsHoldingServerBackdrop()
 {
     return SceneFlag == CHARACTER_SCENE && !s_characterRevealDone && ServerSelectBackdrop().IsLoaded();
 }
-
-// Presents the backdrop at once and draws it again into the reopened frame.
-// A frame that switches the scene came out black in the recordings, while an
-// explicitly presented one shows up at once; this covers both switch points.
-bool PresentServerBackdropNow()
-{
-    if (!IsHoldingServerBackdrop() || !mu::GetRenderer().IsFrameActive())
-        return false;
-
-    DrawServerBackdropFullScreen();
-    mu::GetRenderer().EndFrame();
-    mu::GetRenderer().BeginFrame();
-    DrawServerBackdropFullScreen();
-    return true;
-}
 } // namespace
 
 void PresentServerBackdropBeforeCharacterLoad()
 {
     LogLoginStep("character list arrived, scene create begin");
+    if (!IsHoldingServerBackdrop() || !mu::GetRenderer().IsFrameActive())
+        return;
+
     // The character scene loads its world synchronously right after this.
-    if (PresentServerBackdropNow())
-        LogLoginStep("backdrop presented before the scene load");
+    // Present the backdrop now, so it is the frame on screen for that wait.
+    DrawServerBackdropFullScreen();
+    mu::GetRenderer().EndFrame();
+    mu::GetRenderer().BeginFrame();
+    LogLoginStep("backdrop presented before the scene load");
 }
 
 void RenderServerBackdropOverCharacterScene(bool sceneDrawn)
@@ -491,8 +482,6 @@ void NewMoveLogInScene()
         LogLoginStep("login accepted, character list requested");
 
         SceneFlag = CHARACTER_SCENE;
-        if (PresentServerBackdropNow())
-            LogLoginStep("backdrop presented at login");
         CurrentProtocolState = REQUEST_CHARACTERS_LIST;
         SocketClient->ToGameServer()->SendRequestCharacterList(g_pMultiLanguage->GetLanguage());
     }
