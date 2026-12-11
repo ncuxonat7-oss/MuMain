@@ -193,8 +193,17 @@ bool RenderStartingLoadingScene()
         return false;
 
     CreateLoadingSceneOnce();
-    RenderLoadingPicture(*CUIMng::Instance().m_pLoadingScene);
-    LogEnterGameStep("picture drawn in the selection frame");
+    CLoadingScene& scene = *CUIMng::Instance().m_pLoadingScene;
+    RenderLoadingPicture(scene);
+    // A frame that switches the scene came out black in the recordings, while
+    // an explicitly presented one shows up at once: present it right here.
+    if (mu::GetRenderer().IsFrameActive())
+    {
+        mu::GetRenderer().EndFrame();
+        mu::GetRenderer().BeginFrame();
+        RenderLoadingPicture(scene);
+        LogEnterGameStep("picture presented in the selection frame");
+    }
     return true;
 }
 
