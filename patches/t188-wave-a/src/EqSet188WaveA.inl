@@ -136,8 +136,24 @@ inline void TraceRange(int key,float zmin,float zmax)
     }
 }
 // Один дополнительный проход по маскам части: цвет/альфа по вершинам = гаусс от высоты.
-// mantra=false: альфа-смешивание бирюзовой маски r4 (золото и белое имеют нулевую альфу).
+// mantra=false: аддитивно (SRC_ALPHA, ONE) по бирюзовой маске r4: золото и белое (альфа 0) не светятся.
+//   r5/r6 рисовали тем же альфа-смешиванием, что и пульс r4: та же бирюза поверх той же бирюзы
+//   на экране почти не меняла цвет — Рома не увидел волну. С r8 полоса добавляет свет.
 // mantra=true: аддитивный проход по маскам T-181 с бирюзой (как r4 Mantra, только полоса).
+// Счётчик для проверки до показа: сколько вершин реально в полосе (раз в ~2 с на часть).
+inline void TraceHot(int key,int hot,int total,float center)
+{
+    static const bool enabled=std::getenv("EQUILIBRIUM_T188_TRACE")!=nullptr;
+    static double last[2]={-1e9,-1e9};
+    static int lines=0;
+    const int g=key/512-7;
+    if(!enabled || g<0 || g>1 || lines>=60 || WorldTime-last[g]<2000.) return;
+    last[g]=WorldTime; ++lines;
+    if(auto* f=std::fopen("T188-r5-color.log","a")){
+        std::fprintf(f,"waveA drawn id=%d:%d hot=%d of %d center=%d (x1000)\n",key/512,key%512,hot,total,static_cast<int>(center*1000.f));
+        std::fclose(f);
+    }
+}
 inline void Draw(BMD* b,int key,const DrawBinding188* list,int count,float center,float envelope,bool mantra)
 {
     if(!b || count<=0) return;
@@ -160,6 +176,7 @@ inline void Draw(BMD* b,int key,const DrawBinding188* list,int count,float cente
     const float inv=1.f/(2.f*sigma*sigma);
     const auto& aqua=Render::Items::EquilibriumTurquoiseDev::Turquoise;
     static thread_local std::vector<mu::Vertex3D> verts;
+    int hotTotal=0,allTotal=0;
     for(int i=0;i<count;++i){
         const int mi=list[i].mesh;
         if(mi<0 || mi>=b->NumMeshs || mi>=MAX_MESH) continue;
@@ -178,7 +195,8 @@ inline void Draw(BMD* b,int key,const DrawBinding188* list,int count,float cente
                 const float* pos=VertexTransform[mi][vi];
                 const float d=(pos[2]-zmin)/h-center;
                 const float w=envelope*std::exp(-d*d*inv);
-                if(w>.01f) any=true;
+                ++allTotal;
+                if(w>.01f){ any=true; ++hotTotal; }
                 const auto& uv=m.TexCoords[tri.TexCoordIndex[k]];
                 const float g=w*p.mantra*1.6f;
                 const std::uint32_t color=mantra
@@ -189,8 +207,18 @@ inline void Draw(BMD* b,int key,const DrawBinding188* list,int count,float cente
         }
         if(!any) continue;
         BindTexture(static_cast<int>(list[i].texture));
-        if(mantra) EnableAlphaBlend(); else EnableAlphaBlend3();
-        mu::GetRenderer().RenderTriangles(verts,0u);
+        if(mantra){
+            EnableAlphaBlend();
+            mu::GetRenderer().RenderTriangles(verts,0u);
+        }else{
+            // EnableAlphaBlend3 ставит общее состояние (глубина, отсечение); режим смешивания меняем
+            // только на время прохода и возвращаем Alpha, чтобы кэш AlphaBlendType=6 оставался верным.
+            EnableAlphaBlend3();
+            mu::GetRenderer().SetBlendMode(mu::BlendMode::Additive);
+            mu::GetRenderer().RenderTriangles(verts,0u);
+            mu::GetRenderer().SetBlendMode(mu::BlendMode::Alpha);
+        }
     }
+    TraceHot(key,hotTotal,allTotal,center);
 }
 }

@@ -74,3 +74,19 @@ powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1 -Tag r7 -Attac
 
 `EQUILIBRIUM_T188_ATTACK=0` — выключить; `=normalMs,wheelMs,stabMs,size` (по умолчанию `420,650,450,1.0`).
 Трасса (`EQUILIBRIUM_T188_TRACE=1`): строки `attack bones ...`, `attack blade ...`, `attack budget ...`, `attack start ...`.
+
+## r8 (12.12)
+
+- Волна Equilibrium: проход аддитивный по альфе маски (SRC_ALPHA, ONE). r5/r6 рисовали полосу тем же
+  альфа-смешиванием, что пульс r4, — та же бирюза поверх той же бирюзы, на экране не видно (показ r6).
+  Счётчик в трассе: `waveA drawn id=… hot=N of M` (N>0 — полоса реально на вершинах).
+- Удар: в базе r4 ранняя версия PR 127 без лимита (у Mantra Sword 11 спрайтов-якорей, у Equilibrium Sword 16),
+  поэтому r7b оставлял нашему слою 0. Теперь вызов PR 127 идёт через `Attack188::EmitAnchors`: вне удара —
+  штатно; на время удара (~0,4–0,65 с) лимит 10 делится — нашему слою 1–6, якорям Glow/Accent остальное
+  (каждый N-й), блики Flare и частицы на это время пропускаются. Счётчик: `attack drawn ... ours=N glow=M total=T`.
+- Повтор того же удара до конца эффекта его не сбрасывает (быстрые Death Stab идут целыми циклами).
+- `tests/attack_budget_sim.cpp`: 16 якорей, быстрые повторы — total ≤10, наш слой в 171 из 180 кадров.
+
+```powershell
+powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1 -Tag r8 -Attack
+```

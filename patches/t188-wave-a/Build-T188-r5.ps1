@@ -46,8 +46,11 @@ if ($Attack) {
         $n = ([regex]::Matches($text, [regex]::Escape($a))).Count
         if ($n -ne 1) { throw "ZzzCharacter.cpp: anchor '$a' found $n times (need 1)" }
     }
-    $text = $text.Replace($inc, $inc + "`r`n" + '#include "EqAttack188.inl"')
-    $text = $text.Replace($call, $call + "`r`n" + '    Attack188::Emit(b,BoneTransform,Type,c,f,RenderType);')
+    # EquilibriumWeaponGrade.h нужен модулю раньше, чем его подключает ZzzCharacter (правка Дотика d702c18).
+    $text = $text.Replace($inc, $inc + "`r`n" + '#include "EquilibriumWeaponGrade.h"' + "`r`n" + '#include "EqAttack188.inl"')
+    # r8: вызов PR 127 заменяется на EmitAnchors — вне удара он вызывает штатный EmitBoneEffects,
+    # во время удара делит общий лимит 10 спрайтов с нашим слоем.
+    $text = $text.Replace($call, 'Attack188::EmitAnchors(b,BoneTransform,Type,o,c,f,RenderType);' + "`r`n" + '    Attack188::Emit(b,BoneTransform,Type,c,f,RenderType);')
     [IO.File]::WriteAllText($zc, $text)
 }
 

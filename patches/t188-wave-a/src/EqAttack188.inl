@@ -7,7 +7,8 @@
 // Механика, навыки, чужие предметы и другие классы не меняются: только спрайты BITMAP_LIGHT на кадр.
 // Бюджет: вместе со свечением якорей PR 127 не больше 10 спрайтов на оружие за кадр.
 // Быстрые повторы Death Stab (MuMain #11): эффект идёт по времени от начала каста, а не по кадрам
-// анимации — при высокой скорости атаки он не обрывается на 1–3 кадрах; новый каст перезапускает его.
+// анимации — при высокой скорости атаки он не обрывается на 1–3 кадрах; повтор того же удара до конца
+// эффекта его не сбрасывает, следующий цикл начинается со следующего каста после окончания.
 //
 // Подстройка без пересборки (числа через точку, разбор без локали):
 //   EQUILIBRIUM_T188_ATTACK=0                          — эффект выключен
@@ -110,7 +111,7 @@ inline const Blade& BladeOf(BMD* b)
     Trace(line);
     return cache.emplace(b,r).first->second;
 }
-struct State { int action=-1; float frame=0.f; double start=-1e9, lastTip=-1e9; Kind kind=Kind::None; vec3_t tips[4]{}; int tipCount=0; int budgetLogged=-1; };
+struct State { int action=-1; float frame=0.f; double start=-1e9, lastTip=-1e9; Kind kind=Kind::None; vec3_t tips[4]{}; int tipCount=0; double updated=-1.; };
 inline State& StateOf(const CHARACTER* c)
 {
     static std::unordered_map<const CHARACTER*,State> states;
@@ -138,46 +139,115 @@ inline void Along(const vec3_t* path,int n,float u,float* out)
 inline int GlowSpritesPr127(BMD* b)
 {
     if(!g_pOption || !g_pOption->GetRenderAllEffects()) return 0;
-    // Версия PR 127 в базе r4: каждый якорь Glow/Accent — спрайт, Flare — спрайт на пике (считаем всегда).
+    // Ранняя версия PR 127 в базе r4: каждый якорь Glow/Accent — спрайт, Flare — спрайт на пике (считаем всегда).
     int anchors=0;
     for(const auto& bone:Equilibrium::WeaponFx::InfoOf(b).bones)
         anchors+=(bone.kind==Equilibrium::WeaponFx::BoneKind::Glow || bone.kind==Equilibrium::WeaponFx::BoneKind::Accent ||
                   bone.kind==Equilibrium::WeaponFx::BoneKind::Flare)?1:0;
     return anchors;
 }
-inline void Emit(BMD* b,float (*weaponBones)[3][4],int type,CHARACTER* c,PART_t* f,int renderType)
+// Сколько спрайтов уже дала подсветка якорей PR 127 в этом кадре (её ставит EmitAnchors).
+inline double glowStamp=-1.;
+inline int glowUsed=0;
+// Сколько спрайтов нужно нашему слою в текущей фазе удара.
+inline int Reserve(Kind kind,float t)
+{
+    if(t<.55f) return 3;
+    return kind==Kind::Wheel?5:kind==Kind::Stab?6:1;
+}
+// Проверка условий и обновление состояния удара. nullptr — эффект сейчас не нужен.
+inline State* Update(BMD* b,int type,CHARACTER* c,PART_t* f,int renderType,float& t)
 {
     const auto& p=Get();
     if(!p.on || !b || !c || !f || f!=&c->Weapon[0] || f->Level!=15 ||
        (type!=MODEL_SWORD+41 && type!=MODEL_SWORD+29) ||
        gCharacterManager.GetBaseClass(c->Class)!=CLASS_KNIGHT ||
-       !(renderType==0 || renderType==RENDER_TEXTURE) || !EquilibriumWeaponGrade::InPlayerPass(c)) return;
+       !(renderType==0 || renderType==RENDER_TEXTURE) || !EquilibriumWeaponGrade::InPlayerPass(c)) return nullptr;
     OBJECT* o=&c->Object;
-    if(o->Alpha<1.f || g_isCharacterBuff(o,eBuff_Cloaking)) return;
+    if(o->Alpha<1.f || g_isCharacterBuff(o,eBuff_Cloaking)) return nullptr;
     State& s=StateOf(c);
-    const Kind kind=KindOf(o->CurrentAction);
-    if(kind!=Kind::None && (o->CurrentAction!=s.action || o->AnimationFrame+.5f<s.frame)){
-        s.start=WorldTime; s.kind=kind; s.tipCount=0;
-        Trace(kind==Kind::Stab?"start stab":kind==Kind::Wheel?"start wheel":"start normal");
+    if(s.updated!=WorldTime){
+        s.updated=WorldTime;
+        const Kind kind=KindOf(o->CurrentAction);
+        // Новый удар перезапускает эффект, только если прошлый уже доиграл или сменился вид удара:
+        // при быстрых повторах Death Stab (кадры 1–3 на взмах) эффект идёт целиком, цикл за циклом,
+        // а не застревает в начале.
+        const bool newSwing=kind!=Kind::None && (o->CurrentAction!=s.action || o->AnimationFrame+.5f<s.frame);
+        if(newSwing && (s.kind==Kind::None || s.kind!=kind)){
+            s.start=WorldTime; s.kind=kind; s.tipCount=0;
+            Trace(kind==Kind::Stab?"start stab":kind==Kind::Wheel?"start wheel":"start normal");
+        }
+        s.action=o->CurrentAction; s.frame=o->AnimationFrame;
     }
-    s.action=o->CurrentAction; s.frame=o->AnimationFrame;
-    if(s.kind==Kind::None) return;
+    if(s.kind==Kind::None) return nullptr;
     const float duration=s.kind==Kind::Wheel?p.wheelMs:s.kind==Kind::Stab?p.stabMs:p.normalMs;
-    const float t=static_cast<float>(WorldTime-s.start)/duration;
-    if(t<0.f || t>1.f){ if(t>1.f) s.kind=Kind::None; return; }
+    t=static_cast<float>(WorldTime-s.start)/duration;
+    if(t<0.f || t>1.f){ if(t>1.f) s.kind=Kind::None; return nullptr; }
+    return &s;
+}
+// Замена вызова EmitBoneEffects для этих двух мечей. Вне удара — штатный PR 127 как есть.
+// Во время удара общий лимит 10 делится: нашему слою Reserve(), якорям Glow/Accent остальное
+// (каждый N-й якорь, тот же цвет и мерцание, что в PR 127); блики Flare и частицы на ~0,4 с удара
+// пропускаются. Свежая версия PR 127 (b4282b2) сама держит ≤10; в базе r4 стоит ранняя, без лимита:
+// у Mantra Sword 11 якорей-спрайтов, у Equilibrium Sword 16 — поэтому r7b получал бюджет 0.
+inline void EmitAnchors(BMD* b,float (*bones)[3][4],int type,OBJECT* owner,CHARACTER* c,PART_t* f,int renderType)
+{
+    float t=0.f;
+    State* s=Update(b,type,c,f,renderType,t);
+    glowStamp=WorldTime;
+    if(!s){
+        Equilibrium::WeaponFx::EmitBoneEffects(b,bones,type,owner);
+        glowUsed=GlowSpritesPr127(b);
+        return;
+    }
+    using namespace Equilibrium::WeaponFx;
+    const int cap=std::max(0,10-Reserve(s->kind,t));
+    const ModelInfo& info=InfoOf(b);
+    int anchors=0;
+    for(const auto& bone:info.bones) anchors+=(bone.kind==BoneKind::Glow || bone.kind==BoneKind::Accent)?1:0;
+    const int stride=anchors>cap && cap>0?(anchors+cap-1)/cap:1;
+    const Palette& palette=PaletteOf(SeriesOf(type));
+    const float sec=static_cast<float>(WorldTime)*.001f;
+    vec3_t zero={0.f,0.f,0.f},position,light;
+    int index=0,used=0;
+    for(const auto& bone:info.bones){
+        if(bone.kind!=BoneKind::Glow && bone.kind!=BoneKind::Accent) continue;
+        if((index++%stride)!=0 || used>=cap) continue;
+        const float shimmer=.6f+.4f*sinf(sec*4.f+static_cast<float>(bone.index)*.9f);
+        const float* rgb=bone.kind==BoneKind::Glow?palette.fx:palette.accent;
+        b->TransformPosition(bones[bone.index],zero,position,true);
+        Vector(rgb[0]*shimmer,rgb[1]*shimmer,rgb[2]*shimmer,light);
+        CreateSprite(BITMAP_LIGHT,position,bone.kind==BoneKind::Glow?.55f:.45f,light,owner);
+        ++used;
+    }
+    glowUsed=used;
+}
+inline void TraceDrawn(const State& s,int type,int ours)
+{
+    static double last=-1e9;
+    if(WorldTime-last<300.) return;
+    last=WorldTime;
+    char line[128];
+    std::snprintf(line,sizeof line,"drawn type=%d kind=%s ours=%d glow=%d total=%d",type,
+                  s.kind==Kind::Stab?"stab":s.kind==Kind::Wheel?"wheel":"normal",ours,glowStamp==WorldTime?glowUsed:0,
+                  ours+(glowStamp==WorldTime?glowUsed:0));
+    Trace(line);
+}
+inline void Emit(BMD* b,float (*weaponBones)[3][4],int type,CHARACTER* c,PART_t* f,int renderType)
+{
+    float t=0.f;
+    State* sp=Update(b,type,c,f,renderType,t);
+    if(!sp) return;
+    State& s=*sp;
+    const auto& p=Get();
+    OBJECT* o=&c->Object;
     BMD* body=&Models[o->Type];
     const Bones& bones=BonesOf(body);
     const Blade& blade=BladeOf(b);
     if(!bones.ok || !blade.ok) return;
-    const int used=GlowSpritesPr127(b);
-    int budget=10-used;
-    if(s.budgetLogged!=used){
-        s.budgetLogged=used;
-        char line[96];
-        std::snprintf(line,sizeof line,"budget type=%d pr127=%d ours<=%d",type,used,std::max(budget,0));
-        Trace(line);
-    }
+    int budget=10-(glowStamp==WorldTime?glowUsed:0);
     if(budget<=0) return;
+    const int budgetStart=budget;
     vec3_t path[6];
     body->TransformByObjectBone(path[0],o,bones.chest);
     body->TransformByObjectBone(path[1],o,bones.shoulder);
@@ -206,6 +276,7 @@ inline void Emit(BMD* b,float (*weaponBones)[3][4],int type,CHARACTER* c,PART_t*
             Vector(halo[0]*fade*.45f,halo[1]*fade*.45f,halo[2]*fade*.45f,light);
             CreateSprite(BITMAP_LIGHT,back,.4f*k,light,o); --budget;
         }
+        TraceDrawn(s,type,budgetStart-budget);
         return;
     }
     const float u=(t-.55f)/.45f, fade=1.f-u;
@@ -238,7 +309,8 @@ inline void Emit(BMD* b,float (*weaponBones)[3][4],int type,CHARACTER* c,PART_t*
     }else if(budget>0){
         // Обычный удар: короткое затухание на острие.
         Vector(halo[0]*fade,halo[1]*fade,halo[2]*fade,light);
-        CreateSprite(BITMAP_LIGHT,path[5],.35f*k,light,o);
+        CreateSprite(BITMAP_LIGHT,path[5],.35f*k,light,o); --budget;
     }
+    TraceDrawn(s,type,budgetStart-budget);
 }
 }
