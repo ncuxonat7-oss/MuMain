@@ -8,6 +8,7 @@
 #include "stdafx.h"
 #include <execution>
 #include <algorithm>
+#include <cmath>
 #include <span>
 #include "UI/Chat/Chat.h"
 #include "Core/Globals/_enum.h"
@@ -4041,6 +4042,78 @@ void CreateWeaponBlur(CHARACTER* c, OBJECT* o, BMD* b)
     }
 }
 
+namespace
+{
+    // Death Stab draws its effect over attack-time stages 1..12 (gather, cone,
+    // lightning on the target from stage 10). Stages advance one per reference
+    // frame, but the swing itself speeds up with attack speed. At high attack
+    // speed the swing ends, and the next cast restarts the stages, long before
+    // stage 10, so only the start of the effect is ever seen.
+    constexpr float DEATH_STAB_EFFECT_LAST_STAGE = 12.0f;
+
+    bool IsDeathStabSkill(int skill)
+    {
+        return skill == AT_SKILL_DEATHSTAB || skill == AT_SKILL_DEATHSTAB_STR;
+    }
+
+    // How many attack-time stages to advance per reference frame, so the whole
+    // effect fits into one swing. 1 when the swing is long enough already.
+    float GetAttackStagePace(const CHARACTER* c, const OBJECT* o)
+    {
+        if (!IsDeathStabSkill(c->Skill) || o->Type != MODEL_PLAYER)
+        {
+            return 1.0f;
+        }
+
+        const auto& action = Models[o->Type].Actions[PLAYER_ATTACK_DEATHSTAB];
+        if (action.PlaySpeed <= 0.0f || action.NumAnimationKeys <= 1)
+        {
+            return 1.0f;
+        }
+
+        const float swingFrames = static_cast<float>(action.NumAnimationKeys - 1) / action.PlaySpeed;
+        return std::max(1.0f, DEATH_STAB_EFFECT_LAST_STAGE / swingFrames);
+    }
+
+    // Runs every stage the frame passes through, so a fast swing still shows
+    // each stage's effect (and the one-shot events keyed to a stage number).
+    void AdvanceAttackStage(CHARACTER* c, OBJECT* o)
+    {
+        if ((int)c->AttackTime <= 0)
+        {
+            return;
+        }
+
+        const float pace = GetAttackStagePace(c, o);
+        if (pace <= 1.0f)
+        {
+            AttackStage(c, o);
+            AttackEffect(c);
+            c->AttackTime += FPS_ANIMATION_FACTOR;
+            return;
+        }
+
+        const float end = c->AttackTime + FPS_ANIMATION_FACTOR * pace;
+        do
+        {
+            const float stageTime = c->AttackTime;
+            AttackStage(c, o);
+            AttackEffect(c);
+            if (c->AttackTime != stageTime)
+            {
+                // The stage itself moved the time (Death Stab jumps to the limit
+                // after its last stage): keep that, as the single-step path does.
+                c->AttackTime += FPS_ANIMATION_FACTOR;
+                return;
+            }
+
+            c->AttackTime = std::min(end, std::floor(c->AttackTime) + 1.0f);
+        } while ((int)c->AttackTime > 0
+            && c->AttackTime < end
+            && (int)c->AttackTime < g_iLimitAttackTime);
+    }
+}
+
 void MoveCharacter(CHARACTER* c, OBJECT* o)
 {
     if (o->Type == MODEL_WARCRAFT)
@@ -4129,12 +4202,7 @@ void MoveCharacter(CHARACTER* c, OBJECT* o)
         CreateParticle(BITMAP_LIGHT, Position, o->Angle, Light);
     }
 
-    if ((int)c->AttackTime > 0)
-    {
-        AttackStage(c, o);
-        AttackEffect(c);
-        c->AttackTime += FPS_ANIMATION_FACTOR;
-    }
+    AdvanceAttackStage(c, o);
 
     if ((int)c->AttackTime >= g_iLimitAttackTime)
     {
