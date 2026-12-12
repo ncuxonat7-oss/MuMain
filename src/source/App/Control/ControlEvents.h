@@ -10,6 +10,8 @@
 // drain, the readers from the control server's per-frame poll.
 #pragma once
 
+#include "App/Control/PvpHitWireV1.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -131,6 +133,8 @@ void Reset();
 
 void RecordHit(Direction direction, int attackerKey, int targetKey, int damage, int shieldDamage, bool critical,
                bool missed, HitAttackerEvidence evidence = HitAttackerEvidence::Unknown, int damageType = -1);
+// Diagnostic sidecar only. Keep it separate from the legacy "hit" stream.
+void RecordAuthoritativePvpHit(const PvpWireV1::Hit& hit, int selfKey);
 void RecordDeath(int victimKey, int killerKey);
 void RecordChat(const wchar_t* sender, const wchar_t* text, std::string_view kind);
 // `maximum` may be negative when the stat has no maximum (level, zen, …).

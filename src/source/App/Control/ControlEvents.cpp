@@ -218,6 +218,30 @@ void RecordHit(Direction direction, int attackerKey, int targetKey, int damage, 
     Push("hit", fields);
 }
 
+void RecordAuthoritativePvpHit(const PvpWireV1::Hit& hit, int selfKey)
+{
+    if (!IsEnabled() || !PvpWireV1::IsParticipant(hit, selfKey))
+    {
+        return;
+    }
+
+    json fields;
+    fields["direction"] = hit.source == selfKey ? "dealt" : "received";
+    fields["attacker"] = DescribeObject(hit.source);
+    fields["target"] = DescribeObject(hit.target);
+    fields["attacker_evidence"] = "server_authoritative";
+    // IDs are serialized as exact strings so a JSON reader need not preserve 64-bit integers.
+    fields["hit_id"] = std::to_string(hit.id);
+    fields["skill_id"] = hit.skill != PvpWireV1::Unknown ? json(hit.skill) : json(nullptr);
+    fields["cast_id"] = hit.cast != 0 ? json(std::to_string(hit.cast)) : json(nullptr);
+    fields["projectile_index"] = hit.lane != PvpWireV1::Unknown ? json(hit.lane) : json(nullptr);
+    fields["damage"] = hit.hp;
+    fields["shield_damage"] = hit.sd;
+    fields["damage_attributes"] = hit.attributes;
+    fields["pet_surrogate"] = hit.pet;
+    Push("pvp_hit_v1", fields);
+}
+
 void RecordDeath(int victimKey, int killerKey)
 {
     if (!IsEnabled())

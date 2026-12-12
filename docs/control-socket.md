@@ -250,3 +250,26 @@ client presentation value when recorded; it is not a skill or projectile ID.
 One event is retained per recorded damage message, including repeated
 messages for the same target. This does not invent separate events for
 projectiles which the server combined or did not report.
+
+### Authoritative PvP diagnostics (optional v1)
+
+For a development build with the control socket enabled, set
+`MU_CONTROL_SERVER_HIT_V1=1` before launching the client. Use this only with
+a server that implements the matching version-1 extension. The client
+advertises support after joining the game session. The flag is off by default;
+it does not make a legacy server provide attacker or projectile information.
+
+`pvp_hit_v1` is separate from `hit`. It carries `direction`,
+`attacker`, `target`, `attacker_evidence: "server_authoritative"`, `hit_id`,
+`skill_id`, `cast_id`, `projectile_index`, `damage`, `shield_damage`,
+`damage_attributes`, and `pet_surrogate`. The attacker and target use that
+client's view of the objects. Compare both sockets by `hit_id` within the
+same server process. Treat `hit_id` and any `cast_id` as decimal strings,
+not JSON numbers. Unknown skill, cast, or projectile fields are `null`;
+only use a projectile index when the server provided one.
+
+A synthetic example: an event with `hit_id` equal to `"42"` can be
+`dealt` on the attacker's socket and `received` on the target's socket.
+They are two views of one event, not two hits. Do not add these damage
+values to the legacy `hit` stream. The extension does not change combat,
+HP/SD, or the damage shown in the game.

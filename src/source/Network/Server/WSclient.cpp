@@ -1,5 +1,10 @@
 #include "stdafx.h"
 #include "App/Control/ControlTaps.h"
+#if MU_ENABLE_CONTROL_SOCKET
+#include "App/Control/ControlEvents.h"
+#include <cstdlib>
+#include <cstring>
+#endif
 #include "Core/Utilities/Log/MuLogger.h"
 #include "UI/Chat/Chat.h"
 #include <memory>
@@ -124,6 +129,29 @@ MASTER_LEVEL_VALUE Master_Level_Data;
 BYTE Version[SIZE_PROTOCOLVERSION] = {'2', '0', '4', '0', '4'};
 BYTE Serial[SIZE_PROTOCOLSERIAL + 1] = {"k1Pk2jcET48mxL3b"};
 Connection* SocketClient = nullptr;
+
+#if MU_ENABLE_CONTROL_SOCKET
+namespace
+{
+bool PvpHitWireOptIn()
+{
+    static const bool enabled = [] {
+        const char* value = std::getenv("MU_CONTROL_SERVER_HIT_V1");
+        return value && std::strcmp(value, "1") == 0;
+    }();
+    return enabled;
+}
+
+void AdvertisePvpHitWire()
+{
+    if (PvpHitWireOptIn() && SocketClient && SocketClient->IsConnected())
+    {
+        const auto capability = App::Control::Events::PvpWireV1::Capability(true);
+        SocketClient->Send(capability.data(), static_cast<int>(capability.size()));
+    }
+}
+} // namespace
+#endif
 bool EnableSocket = false;
 
 BOOL g_bGameServerConnected = FALSE;
@@ -13595,6 +13623,12 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
                                L"main render will not be enabled (loading screen will appear frozen).");
                 // return ( FALSE);
             }
+#if MU_ENABLE_CONTROL_SOCKET
+            else
+            {
+                AdvertisePvpHitWire();
+            }
+#endif
             break;
         case 0x04: // receive revival
             ReceiveRevival(ReceiveBuffer);
@@ -13984,6 +14018,19 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
     case 0xE6:
         ReceiveGuildRelationShipResult(ReceiveBuffer);
         break;
+#if MU_ENABLE_CONTROL_SOCKET
+    case App::Control::Events::PvpWireV1::Opcode:
+        if (PvpHitWireOptIn())
+        {
+            const auto hit = App::Control::Events::PvpWireV1::Decode(received_span);
+            if (hit)
+            {
+                App::Control::Events::RecordAuthoritativePvpHit(*hit, HeroKey);
+            }
+        }
+        break;
+#endif
+
     case 0xEB:
     {
         auto Data = (LPPHEADER_DEFAULT_SUBCODE)ReceiveBuffer;

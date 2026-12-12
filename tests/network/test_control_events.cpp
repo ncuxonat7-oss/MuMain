@@ -12,6 +12,9 @@
 
 #include "json.hpp"
 
+#include <array>
+#include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -305,4 +308,137 @@ TEST_CASE("Hit events keep separate packets and expose the evidence [network][co
     const auto incoming = FieldsOf(events[3]);
     CHECK(incoming["attacker"]["id"] == -1);
     CHECK(incoming["attacker_evidence"] == "unknown");
+}
+
+namespace
+{
+namespace Wire = Events::PvpWireV1;
+
+template<typename T>
+constexpr void WriteLe(std::array<std::uint8_t, Wire::HitSize>& packet, std::size_t offset, T value)
+{
+    for (std::size_t index = 0; index < sizeof(T); ++index)
+    {
+        packet[offset + index] = static_cast<std::uint8_t>(value >> (index * 8));
+    }
+}
+
+constexpr auto MakeWireHit()
+{
+    std::array<std::uint8_t, Wire::HitSize> packet{0xC1, 42, 0xEE, 1, 1, 0};
+    WriteLe(packet, 6, std::uint64_t{9007199254740993ULL});
+    WriteLe(packet, 14, std::uint16_t{512});
+    WriteLe(packet, 16, std::uint16_t{756});
+    WriteLe(packet, 18, std::uint16_t{24});
+    WriteLe(packet, 20, std::uint64_t{9007199254740995ULL});
+    WriteLe(packet, 28, std::uint16_t{2});
+    WriteLe(packet, 30, std::uint32_t{123456});
+    WriteLe(packet, 34, std::uint32_t{789});
+    return packet;
+}
+} // namespace
+
+TEST_CASE("PvP wire v1 accepts only well-formed participant records [network][control-events]")
+{
+    static_assert(Wire::Capability(true) == std::array<std::uint8_t, 6>{0xC1, 6, 0xEE, 1, 0, 1});
+    static_assert(Wire::Capability(false)[5] == 0);
+
+    constexpr auto packet = MakeWireHit();
+    const auto hit = Wire::Decode(packet);
+    REQUIRE(hit.has_value());
+    CHECK(hit->source == 512);
+    CHECK(hit->target == 756);
+    CHECK(hit->skill == 24);
+    CHECK(hit->lane == 2);
+    CHECK(hit->hp == 123456);
+    CHECK(hit->sd == 789);
+    CHECK(Wire::IsParticipant(*hit, 512));
+    CHECK(Wire::IsParticipant(*hit, 756));
+    CHECK_FALSE(Wire::IsParticipant(*hit, 43));
+
+    for (std::size_t size = 0; size < packet.size(); ++size)
+    {
+        CAPTURE(size);
+        CHECK_FALSE(Wire::Decode(std::span(packet).first(size)).has_value());
+    }
+    CHECK_FALSE(Wire::Decode(std::array<std::uint8_t, Wire::HitSize + 1>{}).has_value());
+    for (std::size_t offset = 0; offset < 6; ++offset)
+    {
+        auto invalid = packet;
+        invalid[offset] = 0xFF;
+        CAPTURE(offset);
+        CHECK_FALSE(Wire::Decode(invalid).has_value());
+    }
+
+    auto invalid = packet;
+    WriteLe(invalid, 6, std::uint64_t{0});
+    CHECK_FALSE(Wire::Decode(invalid).has_value());
+    invalid = packet;
+    WriteLe(invalid, 16, std::uint16_t{512});
+    CHECK_FALSE(Wire::Decode(invalid).has_value());
+    invalid = packet;
+    WriteLe(invalid, 14, Wire::Unknown);
+    CHECK_FALSE(Wire::Decode(invalid).has_value());
+    invalid = packet;
+    WriteLe(invalid, 20, std::uint64_t{0});
+    CHECK_FALSE(Wire::Decode(invalid).has_value());
+    invalid = packet;
+    WriteLe(invalid, 28, Wire::Unknown);
+    CHECK_FALSE(Wire::Decode(invalid).has_value());
+}
+
+TEST_CASE("PvP wire v1 preserves attribution and stays separate from legacy hits [network][control-events]")
+{
+    const RingFixture fixture;
+    const auto hit = Wire::Decode(MakeWireHit());
+    REQUIRE(hit.has_value());
+    Events::SetEnabled(false);
+    Events::RecordAuthoritativePvpHit(*hit, 512);
+    CHECK(Events::Since(0).empty());
+    Events::SetEnabled(true);
+    Events::RecordAuthoritativePvpHit(*hit, 43);
+    CHECK(Events::Since(0).empty());
+
+    Events::RecordAuthoritativePvpHit(*hit, 512);
+    Events::RecordAuthoritativePvpHit(*hit, 756);
+
+    auto reflectedPacket = MakeWireHit();
+    WriteLe(reflectedPacket, 6, std::uint64_t{9007199254740994ULL});
+    WriteLe(reflectedPacket, 18, Wire::Unknown);
+    WriteLe(reflectedPacket, 20, std::uint64_t{0});
+    WriteLe(reflectedPacket, 28, Wire::Unknown);
+    WriteLe(reflectedPacket, 38, std::uint32_t{64});
+    auto reflected = Wire::Decode(reflectedPacket);
+    REQUIRE(reflected.has_value());
+    Events::RecordAuthoritativePvpHit(*reflected, 756);
+    Events::RecordHit(Events::Direction::Received, -1, 512, 1, 0, false, false);
+
+    const auto records = Events::Since(0);
+    REQUIRE(records.size() == 4);
+    CHECK(records[0].name == "pvp_hit_v1");
+    CHECK(records[1].name == "pvp_hit_v1");
+    CHECK(records[2].name == "pvp_hit_v1");
+    CHECK(records[3].name == "hit");
+
+    const auto outgoing = FieldsOf(records[0]);
+    const auto incoming = FieldsOf(records[1]);
+    const auto reflectedFields = FieldsOf(records[2]);
+    CHECK(outgoing["attacker_evidence"] == "server_authoritative");
+    CHECK(outgoing["attacker"]["id"] == 512);
+    CHECK(outgoing["target"]["id"] == 756);
+    CHECK(outgoing["direction"] == "dealt");
+    CHECK(incoming["direction"] == "received");
+    CHECK(outgoing["hit_id"] == "9007199254740993");
+    CHECK(incoming["hit_id"] == outgoing["hit_id"]);
+    CHECK(reflectedFields["hit_id"] == "9007199254740994");
+    CHECK(outgoing["cast_id"] == "9007199254740995");
+    CHECK(outgoing["skill_id"] == 24);
+    CHECK(outgoing["projectile_index"] == 2);
+    CHECK(outgoing["damage"] == 123456);
+    CHECK(outgoing["shield_damage"] == 789);
+    CHECK(reflectedFields["damage_attributes"] == 64);
+    CHECK(reflectedFields["skill_id"].is_null());
+    CHECK(reflectedFields["cast_id"].is_null());
+    CHECK(reflectedFields["projectile_index"].is_null());
+    CHECK_FALSE(FieldsOf(records[3]).contains("hit_id"));
 }
