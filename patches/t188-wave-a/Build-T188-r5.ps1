@@ -1,11 +1,13 @@
-# T-188 r5: собрать тестовый EXE с вариантом A (волна) поверх кандидата r4.
+# T-188 r5/r6: собрать тестовый EXE с вариантом A (волна) поверх кандидата r4.
 # Только тестовый клиент. Рабочий клиент, DEV-сервер и релизы не трогает.
 # Запуск (Lenovo, из клона MuMain на этой ветке):
 #   powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1
 param(
+    [string]$Tag = 'r6',
     [string]$Source = 'C:\MuHome\agents\media\T-188\candidate-r4',
-    [string]$Target = 'C:\MuHome\agents\media\T-188\candidate-r5'
+    [string]$Target = "C:\MuHome\agents\media\T-188\candidate-$Tag"
 )
+$Up = $Tag.ToUpperInvariant()
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo = (& git -C $here rev-parse --show-toplevel).Trim()
@@ -23,7 +25,7 @@ New-Item -ItemType Directory -Path $Target, "$Target\obj", "$Target\logs" | Out-
 Copy-Item -Recurse -LiteralPath (Join-Path $Source 'src') -Destination $Target
 foreach ($f in 'build.cmd', 'link.rsp', 'Run-Build.ps1') {
     $text = [IO.File]::ReadAllText((Join-Path $Source $f))
-    $text = $text -replace 'candidate-r4', 'candidate-r5' -replace 'Main_DEV_T188_R4', 'Main_DEV_T188_R5'
+    $text = $text -replace 'candidate-r4', "candidate-$Tag" -replace 'Main_DEV_T188_R4', "Main_DEV_T188_$Up"
     [IO.File]::WriteAllText((Join-Path $Target $f), $text)
 }
 foreach ($f in 'EqSet179Impl.inl', 'EqSet188WaveA.inl') {
@@ -33,9 +35,9 @@ foreach ($f in 'EqSet179Impl.inl', 'EqSet188WaveA.inl') {
 & powershell -NoProfile -File (Join-Path $Target 'Run-Build.ps1')
 if ($LASTEXITCODE -ne 0) { throw "build failed ($LASTEXITCODE), see $Target\logs" }
 
-$exe = Join-Path $Target 'Main_DEV_T188_R5.exe'
+$exe = Join-Path $Target "Main_DEV_T188_$Up.exe"
 $prov = [ordered]@{
-    task       = 'T-188 r5 wave A (test client only)'
+    task       = "T-188 $Tag wave A (test client only)"
     repo       = 'ncuxonat7-oss/MuMain'
     commit     = $commit
     base       = @{ candidate = $Source; EqSet179Impl = $baseSha }
@@ -46,4 +48,4 @@ $prov = [ordered]@{
     release    = $false
 }
 $prov | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $Target 'PROVENANCE.json') -Encoding utf8
-Write-Output ("T-188 r5 built: {0}" -f $prov.exe.sha256)
+Write-Output ("T-188 {0} built: {1}" -f $Tag, $prov.exe.sha256)

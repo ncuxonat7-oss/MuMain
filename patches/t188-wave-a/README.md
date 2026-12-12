@@ -24,8 +24,14 @@
 собирает тот же набор obj и линкует `Main_DEV_T188_R5.exe`, пишет `PROVENANCE.json` (коммит, SHA).
 
 ```powershell
-powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1
+powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1            # r6 по умолчанию
+powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1 -Tag r7    # следующая пробная
 ```
+
+r6 (12.12): r5 на Windows ru-RU разбирал из `EQUILIBRIUM_T188_WAVE` только первое число — `sscanf("%lf")`
+идёт по локали клиента (десятичная запятая). Теперь свой разбор без локали; тест
+`tests/wave_params_ru_locale.cpp` (под ru_RU старый `sscanf` даёт 1 поле, новый — все 7).
+С `EQUILIBRIUM_T188_TRACE=1` первая строка лога `waveA params ...` показывает принятые значения (×1000).
 
 ## Подстройка под эталон Астры без пересборки
 

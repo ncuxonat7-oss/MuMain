@@ -15,6 +15,41 @@
 //     mantra — сила полосы Mantra, доля бирюзы в аддитивном проходе (0.75)
 //   EQUILIBRIUM_T188_TRACE=1 пишет в T188-r5-color.log фазы и высоты частей (как в r4).
 namespace WaveA188 {
+// Разбор числа без локали: клиент вызывает setlocale, и на ru-RU sscanf/strtod ждут запятую,
+// а запятая здесь — разделитель полей. Только цифры, одна точка, знак минус.
+inline const char* Number188(const char* c,double& out,bool& ok)
+{
+    ok=false;
+    while(*c==' ') ++c;
+    bool neg=false;
+    if(*c=='-'){ neg=true; ++c; }
+    double v=0.,scale=1.;
+    bool digits=false,dot=false;
+    for(;*c && *c!=',';++c){
+        if(*c>='0' && *c<='9'){
+            digits=true;
+            if(dot){ scale*=.1; v+=(*c-'0')*scale; } else v=v*10.+(*c-'0');
+        }else if(*c=='.' && !dot) dot=true;
+        else if(*c==' ') continue;
+        else { while(*c && *c!=',') ++c; return c; }
+    }
+    if(digits){ out=neg?-v:v; ok=true; }
+    return c;
+}
+inline int ParseList188(const char* env,double* v,int max)
+{
+    int n=0;
+    const char* c=env;
+    for(int i=0;i<max;++i){
+        bool ok=false;
+        double x=0.;
+        c=Number188(c,x,ok);
+        if(ok){ v[i]=x; ++n; }
+        if(*c!=',') break;
+        ++c;
+    }
+    return n;
+}
 struct Params { double cycle=5200.; float from=.36f,to=.64f,sigArmor=.07f,sigHelm=.14f,eq=.55f,mantra=.75f; bool wave=true; };
 inline const Params& Get()
 {
@@ -24,7 +59,7 @@ inline const Params& Get()
         if(!env || !*env) return r;
         if(env[0]=='0' && env[1]==0){ r.wave=false; return r; }
         double v[7]={r.cycle,r.from,r.to,r.sigArmor,r.sigHelm,r.eq,r.mantra};
-        const int n=std::sscanf(env,"%lf,%lf,%lf,%lf,%lf,%lf,%lf",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6]);
+        const int n=ParseList188(env,v,7);
         if(n<=0) return r;
         if(v[0]>=1000. && v[0]<=20000.) r.cycle=v[0];
         if(v[1]>=0. && v[2]<=1. && v[1]<v[2]){ r.from=static_cast<float>(v[1]); r.to=static_cast<float>(v[2]); }
@@ -78,7 +113,20 @@ inline void TraceRange(int key,float zmin,float zmax)
 {
     static const bool enabled=std::getenv("EQUILIBRIUM_T188_TRACE")!=nullptr;
     static bool seen[2]={};
+    static bool params=false;
     const int g=key/512-7;
+    if(enabled && !params){
+        params=true;
+        const auto& q=Get();
+        if(auto* f=std::fopen("T188-r5-color.log","a")){
+            const char* env=std::getenv("EQUILIBRIUM_T188_WAVE");
+            std::fprintf(f,"waveA params env=%s wave=%d cycle=%d from=%d to=%d sigA=%d sigH=%d eq=%d mantra=%d (x1000)\n",
+                         env?env:"-",q.wave?1:0,static_cast<int>(q.cycle),static_cast<int>(q.from*1000.f),
+                         static_cast<int>(q.to*1000.f),static_cast<int>(q.sigArmor*1000.f),static_cast<int>(q.sigHelm*1000.f),
+                         static_cast<int>(q.eq*1000.f),static_cast<int>(q.mantra*1000.f));
+            std::fclose(f);
+        }
+    }
     if(!enabled || g<0 || g>1 || seen[g]) return;
     seen[g]=true;
     if(auto* f=std::fopen("T188-r5-color.log","a")){
