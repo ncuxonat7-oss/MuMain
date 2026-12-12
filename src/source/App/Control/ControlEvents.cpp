@@ -184,7 +184,7 @@ void Reset()
 }
 
 void RecordHit(Direction direction, int attackerKey, int targetKey, int damage, int shieldDamage, bool critical,
-               bool missed)
+               bool missed, HitAttackerEvidence evidence, int damageType)
 {
     if (!IsEnabled())
     {
@@ -195,11 +195,51 @@ void RecordHit(Direction direction, int attackerKey, int targetKey, int damage, 
     fields["direction"] = direction == Direction::Dealt ? "dealt" : "received";
     fields["attacker"] = DescribeObject(attackerKey);
     fields["target"] = DescribeObject(targetKey);
+    switch (evidence)
+    {
+    case HitAttackerEvidence::ParticipantRouting:
+        fields["attacker_evidence"] = "participant_routing";
+        break;
+    case HitAttackerEvidence::LocalActionHint:
+        fields["attacker_evidence"] = "local_action_hint";
+        break;
+    default:
+        fields["attacker_evidence"] = "unknown";
+        break;
+    }
+    if (damageType >= 0)
+    {
+        fields["damage_type"] = damageType;
+    }
     fields["damage"] = damage;
     fields["shield_damage"] = shieldDamage;
     fields["critical"] = critical;
     fields["missed"] = missed;
     Push("hit", fields);
+}
+
+void RecordAuthoritativePvpHit(const PvpWireV1::Hit& hit, int selfKey)
+{
+    if (!IsEnabled() || !PvpWireV1::IsParticipant(hit, selfKey))
+    {
+        return;
+    }
+
+    json fields;
+    fields["direction"] = hit.source == selfKey ? "dealt" : "received";
+    fields["attacker"] = DescribeObject(hit.source);
+    fields["target"] = DescribeObject(hit.target);
+    fields["attacker_evidence"] = "server_authoritative";
+    // IDs are serialized as exact strings so a JSON reader need not preserve 64-bit integers.
+    fields["hit_id"] = std::to_string(hit.id);
+    fields["skill_id"] = hit.skill != PvpWireV1::Unknown ? json(hit.skill) : json(nullptr);
+    fields["cast_id"] = hit.cast != 0 ? json(std::to_string(hit.cast)) : json(nullptr);
+    fields["projectile_index"] = hit.lane != PvpWireV1::Unknown ? json(hit.lane) : json(nullptr);
+    fields["damage"] = hit.hp;
+    fields["shield_damage"] = hit.sd;
+    fields["damage_attributes"] = hit.attributes;
+    fields["pet_surrogate"] = hit.pet;
+    Push("pvp_hit_v1", fields);
 }
 
 void RecordDeath(int victimKey, int killerKey)
