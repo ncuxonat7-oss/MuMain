@@ -4,6 +4,8 @@
 #   powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1
 param(
     [string]$Tag = 'r6',
+    # Эффект атаки BK (меч Mantra 0:41 / Equilibrium 0:29 +15): отдельная проба поверх волны, например -Tag r7 -Attack.
+    [switch]$Attack,
     [string]$Source = 'C:\MuHome\agents\media\T-188\candidate-r4',
     [string]$Target = "C:\MuHome\agents\media\T-188\candidate-$Tag"
 )
@@ -28,8 +30,25 @@ foreach ($f in 'build.cmd', 'link.rsp', 'Run-Build.ps1') {
     $text = $text -replace 'candidate-r4', "candidate-$Tag" -replace 'Main_DEV_T188_R4', "Main_DEV_T188_$Up"
     [IO.File]::WriteAllText((Join-Path $Target $f), $text)
 }
-foreach ($f in 'EqSet179Impl.inl', 'EqSet188WaveA.inl') {
+$overlay = @('EqSet179Impl.inl', 'EqSet188WaveA.inl')
+if ($Attack) { $overlay += 'EqAttack188.inl' }
+foreach ($f in $overlay) {
     Copy-Item -Force -LiteralPath (Join-Path $here "src\$f") -Destination (Join-Path $Target "src\$f")
+}
+
+if ($Attack) {
+    # Два крючка в ZzzCharacter.cpp кандидата: подключение модуля и вызов после свечения якорей PR 127.
+    $zc = Join-Path $Target 'src\ZzzCharacter.cpp'
+    $text = [IO.File]::ReadAllText($zc)
+    $inc = '#include "EqSet179Impl.inl"'
+    $call = 'Equilibrium::WeaponFx::EmitBoneEffects(b,BoneTransform,Type,o);'
+    foreach ($a in $inc, $call) {
+        $n = ([regex]::Matches($text, [regex]::Escape($a))).Count
+        if ($n -ne 1) { throw "ZzzCharacter.cpp: anchor '$a' found $n times (need 1)" }
+    }
+    $text = $text.Replace($inc, $inc + "`r`n" + '#include "EqAttack188.inl"')
+    $text = $text.Replace($call, $call + "`r`n" + '    Attack188::Emit(b,BoneTransform,Type,c,f,RenderType);')
+    [IO.File]::WriteAllText($zc, $text)
 }
 
 & powershell -NoProfile -File (Join-Path $Target 'Run-Build.ps1')
@@ -41,7 +60,8 @@ $prov = [ordered]@{
     repo       = 'ncuxonat7-oss/MuMain'
     commit     = $commit
     base       = @{ candidate = $Source; EqSet179Impl = $baseSha }
-    overlay    = @(foreach ($f in 'EqSet179Impl.inl', 'EqSet188WaveA.inl') {
+    attack     = [bool]$Attack
+    overlay    = @(foreach ($f in $overlay + @(if ($Attack) { 'ZzzCharacter.cpp' })) {
                      @{ file = "src/$f"; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $Target "src\$f")).Hash } })
     exe        = @{ path = $exe; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash }
     builtAt    = (Get-Date -Format o)

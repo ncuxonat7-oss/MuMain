@@ -53,3 +53,24 @@ r6 (12.12): r5 на Windows ru-RU разбирал из `EQUILIBRIUM_T188_WAVE` 
 - `src/EqSet179Impl.inl` — r4 + подключение волны (цикл 5,2 с для частей A, вызов прохода).
 - `src/EqSet188WaveA.inl` — волна A.
 - `Build-T188-r5.ps1` — сборка кандидата r5 на Lenovo.
+
+## Эффект атаки BK (отдельная проба, `-Attack`)
+
+Поручение Ромы 12.12 (Equilibrium-Claude #172, эскиз Астры `Weapon-A/BK-Offline.html`). Только меч
+Mantra 0:41 и Equilibrium 0:29 +15 в правой руке DK/BK, только тестовый клиент.
+
+- Любой удар мечом: импульс от груди по плечу и перчатке в клинок (кости `Bip01 Spine2/R UpperArm/R Forearm/R Hand`
+  по имени, клинок — длинная ось вершин меча).
+- Twisting Slash: затем короткая дуга по острию. Death Stab: продольный след вдоль клинка при выпаде.
+- Mantra: тонкая золотая нить в бирюзовом ореоле; Equilibrium: холодная бирюза.
+- Спрайты `BITMAP_LIGHT`, вместе со свечением якорей PR 127 не больше 10 на оружие за кадр
+  (если якорей уже 10 — эффект не рисуется, в трассе `budget ... ours<=0`).
+- Время от начала каста, а не кадры анимации: при высокой скорости атаки (MuMain #11) Death Stab не
+  обрывается, новый каст перезапускает эффект.
+
+```powershell
+powershell -NoProfile -File patches\t188-wave-a\Build-T188-r5.ps1 -Tag r7 -Attack
+```
+
+`EQUILIBRIUM_T188_ATTACK=0` — выключить; `=normalMs,wheelMs,stabMs,size` (по умолчанию `420,650,450,1.0`).
+Трасса (`EQUILIBRIUM_T188_TRACE=1`): строки `attack bones ...`, `attack blade ...`, `attack budget ...`, `attack start ...`.
