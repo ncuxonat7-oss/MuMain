@@ -69,3 +69,9 @@ mu_add_test(
     SOURCES test_character_name_lifecycle.cpp
     LINK_LIBS MuClient
 )
+
+mu_add_test(
+    NAME notice_category_tests
+    SOURCES test_notice_category.cpp
+    LINK_LIBS MuClient
+)

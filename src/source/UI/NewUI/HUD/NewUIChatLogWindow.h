@@ -6,6 +6,7 @@
 #include "UI/NewUI/NewUIBase.h"
 #include "Render/Textures/ZzzTexture.h"
 #include "UI/NewUI/Widgets/NewUIChatInputBox.h"
+#include "UI/Chat/NoticeCategory.h"
 
 #pragma warning(disable : 4786)
 #include <string>
@@ -40,6 +41,7 @@ namespace SEASON3B
         type_string	m_strID, m_strText;
         MESSAGE_TYPE m_MsgType;
         DWORD m_dwIndentSize;
+        UI::Chat::NoticeCategory m_Category = UI::Chat::NoticeCategory::None;
 
     public:
         TMessageText() : m_MsgType(TYPE_UNKNOWN), m_dwIndentSize(0) {}
@@ -66,6 +68,8 @@ namespace SEASON3B
         const type_string& GetID() const { return m_strID; }
         const type_string& GetText() const { return m_strText; }
         MESSAGE_TYPE GetType() const { return m_MsgType; }
+        void SetCategory(UI::Chat::NoticeCategory category) { m_Category = category; }
+        UI::Chat::NoticeCategory GetCategory() const { return m_Category; }
     };
 
     typedef TMessageText<wchar_t> CMessageText;
@@ -215,8 +219,9 @@ namespace SEASON3B
     private:
         enum
         {
-            MAX_MSG_BUFFER_SIZE = 6,
-            MAX_NUMBER_OF_LINES = 6,
+            VISIBLE_LINES = 6,
+            MAX_NUMBER_OF_LINES = 100, // history kept for scrolling up
+            HISTORY_RETURN_DELAY_MS = 5000, // idle time before jumping back to the newest line
             WND_WIDTH = CNewUIChatInputBox::CHATBOX_WIDTH,
             FONT_LEADING = 4,
             WND_TOP_BOTTOM_EDGE = 2,
@@ -239,10 +244,18 @@ namespace SEASON3B
         int		m_iCurrentRenderEndLine;
         float	m_fBackAlpha;
         bool    m_bShowMessages;
+        bool    m_bBrowsingHistory;
+        DWORD   m_dwLastScrollTick;
+        int     m_iRowHeight;
 
         void Init();
 
         bool RenderMessages();
+        void ApplyLineColor(const CMessageText& message) const;
+        int GetRenderStartLine() const;
+        bool IsMouseOverMessages() const;
+        void ScrollHistory(int lineDelta);
+        void ReturnToNewest();
 
         void RemoveFrontLine();
         int GetCurrentRenderEndLine() const;
@@ -255,7 +268,8 @@ namespace SEASON3B
         void Release();
 
         void SetPosition(int x, int y);
-        void AddText(const type_string& strText, MESSAGE_TYPE MsgType);
+        void AddText(const type_string& strText, MESSAGE_TYPE MsgType,
+                     UI::Chat::NoticeCategory category = UI::Chat::NoticeCategory::None);
 
         void ClearAll();
         void ShowMessages() { m_bShowMessages = true; }

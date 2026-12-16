@@ -20,6 +20,7 @@ namespace
         wchar_t Text[NOTICE_TEXT_MAX];
         int     LifeTime;
         BYTE    Color;
+        UI::Chat::NoticeCategory Category;
     };
 
     int    s_count = 0;
@@ -36,6 +37,7 @@ namespace
             for (int i = 1; i < MAX_NOTICE; i++)
             {
                 s_notices[i - 1].Color = s_notices[i].Color;
+                s_notices[i - 1].Category = s_notices[i].Category;
                 wcscpy(s_notices[i - 1].Text, s_notices[i].Text);
             }
         }
@@ -54,13 +56,14 @@ namespace UI::Notices
         memset(s_notices, 0, sizeof(s_notices));
     }
 
-    void Create(const wchar_t* text, int color)
+    void Create(const wchar_t* text, int color, UI::Chat::NoticeCategory category)
     {
         g_pRenderText->SetFont(g_hFontBold);
         const SIZE size = g_pRenderText->MeasureText(text, lstrlen(text));
 
         Scroll();
         s_notices[s_count].Color = color;
+        s_notices[s_count].Category = category;
         if (size.cx < NOTICE_TEXT_MAX)
         {
             CopyText(s_notices[s_count++].Text, text);
@@ -73,6 +76,7 @@ namespace UI::Notices
             CopyText(s_notices[s_count++].Text, topText);
             Scroll();
             s_notices[s_count].Color = color;
+            s_notices[s_count].Category = category;
             CopyText(s_notices[s_count++].Text, bottomText);
         }
         s_time = NOTICE_LIFETIME;
@@ -102,7 +106,13 @@ namespace UI::Notices
         for (int i = 0; i < MAX_NOTICE; i++)
         {
             Notice* n = &s_notices[i];
-            if (n->Color == 0)
+            UI::Chat::NoticeColor categoryColor{};
+            if (UI::Chat::TryGetNoticeColor(n->Category, categoryColor))
+            {
+                g_pRenderText->SetBgColor(0, 0, 0, 128);
+                g_pRenderText->SetTextColor(categoryColor.r, categoryColor.g, categoryColor.b, 255);
+            }
+            else if (n->Color == 0)
             {
                 g_pRenderText->SetBgColor(0, 0, 0, 128);
                 if ((int)s_blinkPhase % 10 < 5)

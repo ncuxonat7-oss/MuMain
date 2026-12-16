@@ -1081,64 +1081,99 @@ void SEASON3B::CNewUISystemLogWindow::Init()
     m_pNewUIMng = nullptr;
     m_WndPos.x = m_WndPos.y = 0;
     m_WndSize.cx = WND_WIDTH; m_WndSize.cy = 0;
-    m_nShowingLines = 6;
+    m_nShowingLines = VISIBLE_LINES;
     m_iCurrentRenderEndLine = -1;
     m_fBackAlpha = 0.6f;
     m_bShowMessages = true;
+    m_bBrowsingHistory = false;
+    m_dwLastScrollTick = 0;
+    m_iRowHeight = 0;
 }
 
 
 bool SEASON3B::CNewUISystemLogWindow::RenderMessages()
 {
-    if (!m_bShowMessages)
+    if (!m_bShowMessages || m_vecAllMsgs.empty())
     {
         return true;
     }
 
-    int fRenderPosX = m_WndPos.x + FONT_LEADING;
+    const int iRenderStartLine = GetRenderStartLine();
+    const int fRenderPosX = m_WndPos.x + FONT_LEADING;
     int fRenderPosY = m_WndPos.y - m_WndSize.cy;
-
-    if (m_vecAllMsgs.empty())
-    {
-        return true;
-    }
-
-    int iRenderStartLine = 0;
-    if (GetCurrentRenderEndLine() >= m_nShowingLines)
-    {
-        iRenderStartLine = GetCurrentRenderEndLine() - m_nShowingLines + 1;
-    }
-    else
+    if (GetCurrentRenderEndLine() < m_nShowingLines)
     {
         fRenderPosY += FONT_LEADING;
     }
 
     g_pRenderText->SetFont(g_hFont);
-    const int rowHeight = std::max(1, static_cast<int>(g_pRenderText->MeasureText(L"Q", 1).cy * 1.2f));
+    m_iRowHeight = std::max(1, static_cast<int>(g_pRenderText->MeasureText(L"Q", 1).cy * 1.2f));
 
     EnableAlphaTest();
+    const auto backgroundAlpha = static_cast<BYTE>(255.f * m_fBackAlpha);
     for (int i = iRenderStartLine; i <= GetCurrentRenderEndLine(); i++)
     {
-        if (i < 0 && i >= static_cast<int>(m_vecAllMsgs.size())) break;
+        if (i < 0 || i >= static_cast<int>(m_vecAllMsgs.size())) break;
 
-        auto const message = m_vecAllMsgs[i];
-        const auto backgroundAlpha = static_cast<BYTE>(255.f * m_fBackAlpha);
+        const auto message = m_vecAllMsgs[i];
         g_pRenderText->SetBgColor(0, 0, 0, backgroundAlpha);
-        if (message->GetType() == TYPE_SYSTEM_MESSAGE)
-        {
-            g_pRenderText->SetTextColor(100, 150, 255, 255);
-        }
-        else
-        {
-            g_pRenderText->SetTextColor(255, 30, 0, 255);
-        }
-
-        g_pRenderText->RenderText(fRenderPosX, fRenderPosY + rowHeight * i, message->GetText().c_str());
+        ApplyLineColor(*message);
+        g_pRenderText->RenderText(fRenderPosX, fRenderPosY + m_iRowHeight * (i - iRenderStartLine),
+                                  message->GetText().c_str());
     }
 
     DisableAlphaBlend();
 
     return true;
+}
+
+void SEASON3B::CNewUISystemLogWindow::ApplyLineColor(const CMessageText& message) const
+{
+    UI::Chat::NoticeColor categoryColor{};
+    if (UI::Chat::TryGetNoticeColor(message.GetCategory(), categoryColor))
+    {
+        g_pRenderText->SetTextColor(categoryColor.r, categoryColor.g, categoryColor.b, 255);
+        return;
+    }
+
+    if (message.GetType() == TYPE_SYSTEM_MESSAGE)
+    {
+        g_pRenderText->SetTextColor(100, 150, 255, 255);
+        return;
+    }
+
+    g_pRenderText->SetTextColor(255, 30, 0, 255);
+}
+
+int SEASON3B::CNewUISystemLogWindow::GetRenderStartLine() const
+{
+    return std::max(0, GetCurrentRenderEndLine() - m_nShowingLines + 1);
+}
+
+bool SEASON3B::CNewUISystemLogWindow::IsMouseOverMessages() const
+{
+    if (!m_bShowMessages || m_vecAllMsgs.empty() || m_iRowHeight <= 0)
+    {
+        return false;
+    }
+
+    const int top = m_WndPos.y - m_WndSize.cy;
+    return SEASON3B::CheckMouseIn(m_WndPos.x, top, m_WndSize.cx, m_iRowHeight * m_nShowingLines + FONT_LEADING);
+}
+
+void SEASON3B::CNewUISystemLogWindow::ScrollHistory(int lineDelta)
+{
+    const int newest = static_cast<int>(m_vecAllMsgs.size()) - 1;
+    const int oldestEnd = std::min(newest, m_nShowingLines - 1);
+    m_iCurrentRenderEndLine = std::clamp(m_iCurrentRenderEndLine + lineDelta, oldestEnd, newest);
+    m_bBrowsingHistory = m_iCurrentRenderEndLine != newest;
+    m_dwLastScrollTick = GetTickCount();
+}
+
+void SEASON3B::CNewUISystemLogWindow::ReturnToNewest()
+{
+    m_bBrowsingHistory = false;
+    m_iCurrentRenderEndLine = static_cast<int>(m_vecAllMsgs.size()) - 1;
 }
 
 bool SEASON3B::CNewUISystemLogWindow::Create(CNewUIManager* pNewUIMng, int x, int y)
@@ -1174,7 +1209,8 @@ void SEASON3B::CNewUISystemLogWindow::SetPosition(int x, int y)
     m_WndPos.y = y;
 }
 
-void SEASON3B::CNewUISystemLogWindow::AddText(const type_string& strText, MESSAGE_TYPE MsgType)
+void SEASON3B::CNewUISystemLogWindow::AddText(const type_string& strText, MESSAGE_TYPE MsgType,
+                                              UI::Chat::NoticeCategory category)
 {
     if (strText.empty())
     {
@@ -1195,14 +1231,24 @@ void SEASON3B::CNewUISystemLogWindow::AddText(const type_string& strText, MESSAG
         return;
     }
 
+    pMsgText->SetCategory(category);
+
     if (pvecMsgs->size() >= MAX_NUMBER_OF_LINES)
     {
         RemoveFrontLine();
+        if (m_bBrowsingHistory)
+        {
+            // Keep the lines the player is reading in place while old ones drop off.
+            m_iCurrentRenderEndLine = std::max(m_iCurrentRenderEndLine - 1, m_nShowingLines - 1);
+        }
     }
 
     pvecMsgs->push_back(pMsgText);
 
-    m_iCurrentRenderEndLine = pvecMsgs->size() - 1;
+    if (!m_bBrowsingHistory)
+    {
+        m_iCurrentRenderEndLine = pvecMsgs->size() - 1;
+    }
 }
 
 void SEASON3B::CNewUISystemLogWindow::RemoveFrontLine()
@@ -1222,7 +1268,15 @@ int SEASON3B::CNewUISystemLogWindow::GetCurrentRenderEndLine() const
 
 bool SEASON3B::CNewUISystemLogWindow::UpdateMouseEvent()
 {
-    return true;
+    if (MouseWheel == 0 || !IsMouseOverMessages())
+    {
+        return true;
+    }
+
+    // Wheel up reads older lines, wheel down returns towards the newest.
+    ScrollHistory(MouseWheel > 0 ? -1 : 1);
+    MouseWheel = 0;
+    return false;
 }
 
 bool SEASON3B::CNewUISystemLogWindow::UpdateKeyEvent()
@@ -1232,6 +1286,10 @@ bool SEASON3B::CNewUISystemLogWindow::UpdateKeyEvent()
 
 bool SEASON3B::CNewUISystemLogWindow::Update()
 {
+    if (m_bBrowsingHistory && GetTickCount() - m_dwLastScrollTick >= HISTORY_RETURN_DELAY_MS)
+    {
+        ReturnToNewest();
+    }
     return true;
 }
 bool SEASON3B::CNewUISystemLogWindow::Render()
@@ -1257,13 +1315,15 @@ void SEASON3B::CNewUISystemLogWindow::ClearAll()
     m_vecAllMsgs.clear();
 
     m_iCurrentRenderEndLine = -1;
+    m_bBrowsingHistory = false;
 }
 
 bool SEASON3B::CNewUISystemLogWindow::CheckChatRedundancy(const type_string& strText, int iSearchLine/* = 1*/)
 {
     if (m_vecAllMsgs.empty()) return false;
     auto vri_msgs = m_vecAllMsgs.rbegin();
-    for (int i = 0; (i < iSearchLine) || (vri_msgs != m_vecAllMsgs.rend()); vri_msgs++, i++)
+    // Only the newest lines count: with a scrollable history, an old repeat must not hide a new one.
+    for (int i = 0; (i < iSearchLine) && (vri_msgs != m_vecAllMsgs.rend()); vri_msgs++, i++)
         if (0 == (*vri_msgs)->GetText().compare(strText)) return true;
     return false;
 }

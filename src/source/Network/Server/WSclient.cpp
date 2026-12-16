@@ -2058,15 +2058,16 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
     wchar_t Text[256]{};
     CMultiLanguage::ConvertFromUtf8(Text, Data->Notice);
 
+    const UI::Chat::NoticeCategory category = UI::Chat::ParseNoticeCategory(Data->Color);
     if (Data->Result == 0)
     {
-        UI::Notices::Create(Text, 0);
+        UI::Notices::Create(Text, 0, category);
     }
     else if (Data->Result == 1)
     {
         if (CHARACTER_SCENE != SceneFlag)
         {
-            g_pSystemLogBox->AddText(Text, SEASON3B::TYPE_SYSTEM_MESSAGE);
+            g_pSystemLogBox->AddText(Text, SEASON3B::TYPE_SYSTEM_MESSAGE, category);
             EnableUse = 0;
         }
         else
