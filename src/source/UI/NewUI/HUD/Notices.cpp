@@ -3,7 +3,7 @@
 #include "UI/NewUI/HUD/Notices.h"
 
 #include "UI/Legacy/UIControls.h"        // g_pRenderText, RT3_WRITE_CENTER
-#include "App/Platform/Windows/Winmain.h"    // g_hFontBold
+#include "App/Platform/Windows/Winmain.h"    // g_hFontChatBold
 #include "Render/Textures/ZzzOpenglUtil.h" // EnableAlphaTest
 #include "UI/NewUI/NewUISystem.h"        // g_pNewUISystem
 #include "Engine/AI/ZzzAI.h"             // FPS_ANIMATION_FACTOR
@@ -58,7 +58,7 @@ namespace UI::Notices
 
     void Create(const wchar_t* text, int color, UI::Chat::NoticeCategory category)
     {
-        g_pRenderText->SetFont(g_hFontBold);
+        g_pRenderText->SetFont(g_hFontChatBold);
         const SIZE size = g_pRenderText->MeasureText(text, lstrlen(text));
 
         Scroll();
@@ -101,7 +101,7 @@ namespace UI::Notices
 
         EnableAlphaTest();
 
-        g_pRenderText->SetFont(g_hFontBold);
+        g_pRenderText->SetFont(g_hFontChatBold);
 
         for (int i = 0; i < MAX_NOTICE; i++)
         {

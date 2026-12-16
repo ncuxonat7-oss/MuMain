@@ -919,8 +919,8 @@ static void WarmTtfFonts()
     static constexpr const char* k_WarmupGlyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
                                                   "0123456789 !@#$%^&*()-_=+[]{}|;:',.<>?/~`\"\\한글";
     using Render::Text::SdlTtfFontRole;
-    for (SdlTtfFontRole role :
-         {SdlTtfFontRole::Normal, SdlTtfFontRole::Bold, SdlTtfFontRole::Big, SdlTtfFontRole::Fixed})
+    for (SdlTtfFontRole role : {SdlTtfFontRole::Normal, SdlTtfFontRole::Bold, SdlTtfFontRole::Big,
+                                SdlTtfFontRole::Fixed, SdlTtfFontRole::Chat, SdlTtfFontRole::ChatBold})
     {
         TTF_Font* font = s_ttfFonts.Get(role);
         TTF_Text* warmup = TTF_CreateText(s_textEngine, font, k_WarmupGlyphs, 0);
@@ -2403,6 +2403,14 @@ public:
     [[nodiscard]] TTF_Font* GetTtfFontFixed() override
     {
         return s_ttfFonts.Get(Render::Text::SdlTtfFontRole::Fixed);
+    }
+    [[nodiscard]] TTF_Font* GetTtfFontChat() override
+    {
+        return s_ttfFonts.Get(Render::Text::SdlTtfFontRole::Chat);
+    }
+    [[nodiscard]] TTF_Font* GetTtfFontChatBold() override
+    {
+        return s_ttfFonts.Get(Render::Text::SdlTtfFontRole::ChatBold);
     }
 
     [[nodiscard]] bool ReloadTtfFonts(std::string_view fontFamily, float normalPointSize, float bigPointSize,

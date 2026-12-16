@@ -304,6 +304,15 @@ public:
     {
         return nullptr;
     }
+    // Compact chat face (regular and bold) for the chat, system log and notices.
+    [[nodiscard]] virtual TTF_Font* GetTtfFontChat()
+    {
+        return nullptr;
+    }
+    [[nodiscard]] virtual TTF_Font* GetTtfFontChatBold()
+    {
+        return nullptr;
+    }
     [[nodiscard]] virtual bool ReloadTtfFonts(std::string_view /*fontFamily*/, float /*normalPointSize*/,
                                               float /*bigPointSize*/, float /*fixedPointSize*/)
     {

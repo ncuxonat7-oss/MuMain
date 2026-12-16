@@ -26,13 +26,24 @@ constexpr std::size_t RoleIndex(SdlTtfFontRole role)
 
 constexpr std::string_view RoleName(std::size_t role)
 {
-    constexpr std::string_view kRoleNames[SdlTtfFontSet::kRoleCount] = {"normal", "bold", "big-bold", "fixed"};
+    constexpr std::string_view kRoleNames[SdlTtfFontSet::kRoleCount] = {"normal", "bold", "big-bold",
+                                                                        "fixed",  "chat", "chat-bold"};
     return kRoleNames[role];
+}
+
+constexpr std::string_view RoleFamily(const BundledFont& selected, std::size_t role)
+{
+    if (role == RoleIndex(SdlTtfFontRole::Fixed))
+        return kBundledFixedFont.family;
+    if (role == RoleIndex(SdlTtfFontRole::Chat) || role == RoleIndex(SdlTtfFontRole::ChatBold))
+        return kBundledChatFont.family;
+    return selected.family;
 }
 
 constexpr bool IsBoldRole(std::size_t role)
 {
-    return role == RoleIndex(SdlTtfFontRole::Bold) || role == RoleIndex(SdlTtfFontRole::Big);
+    return role == RoleIndex(SdlTtfFontRole::Bold) || role == RoleIndex(SdlTtfFontRole::Big) ||
+           role == RoleIndex(SdlTtfFontRole::ChatBold);
 }
 
 [[nodiscard]] std::string BundledFontPath(const char* relativePath)
@@ -177,7 +188,8 @@ bool SdlTtfFontSet::Load(std::string_view configuredFamily, float normalPointSiz
                          float fixedPointSize)
 {
     SdlTtfFontSet loaded;
-    if (!loaded.Open(configuredFamily, {normalPointSize, normalPointSize, bigPointSize, fixedPointSize}))
+    if (!loaded.Open(configuredFamily, {normalPointSize, normalPointSize, bigPointSize, fixedPointSize, normalPointSize,
+                                        normalPointSize}))
         return false;
 
     std::swap(m_primary, loaded.m_primary);
@@ -204,11 +216,12 @@ TTF_Font* SdlTtfFontSet::Get(SdlTtfFontRole role) const
 bool SdlTtfFontSet::Open(std::string_view configuredFamily, const RoleSizes& pointSizes)
 {
     const BundledFont& family = ResolveBundledFont(configuredFamily);
-    const char* const rolePaths[kRoleCount] = {family.regular, family.bold, family.bold, kBundledFixedFont.regular};
+    const char* const rolePaths[kRoleCount] = {
+        family.regular,           family.bold,          family.bold, kBundledFixedFont.regular,
+        kBundledChatFont.regular, kBundledChatFont.bold};
     for (std::size_t role = 0; role < kRoleCount; ++role)
     {
-        const bool fixed = role == RoleIndex(SdlTtfFontRole::Fixed);
-        const std::string_view familyName = fixed ? kBundledFixedFont.family : family.family;
+        const std::string_view familyName = RoleFamily(family, role);
         m_primary[role] = OpenTtfFontRole(familyName, RoleName(role), rolePaths[role], pointSizes[role]);
         if (!m_primary[role])
             return false;

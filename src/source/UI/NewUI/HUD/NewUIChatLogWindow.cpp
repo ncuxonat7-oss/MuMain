@@ -109,7 +109,7 @@ bool SEASON3B::CNewUIChatLogWindow::RenderMessages()
         if (i < 0 && i >= (int)pvecMsgs->size()) break;
 
         bool bRenderMessage = true;
-        g_pRenderText->SetFont(g_hFont);
+        g_pRenderText->SetFont(g_hFontChat);
 
         auto const pMsgText = (*pvecMsgs)[i];
 
@@ -157,7 +157,7 @@ bool SEASON3B::CNewUIChatLogWindow::RenderMessages()
         {
             g_pRenderText->SetBgColor(30, 30, 30, 200);
             g_pRenderText->SetTextColor(250, 200, 50, 255);
-            g_pRenderText->SetFont(g_hFontBold);
+            g_pRenderText->SetFont(g_hFontChatBold);
         }
         else
         {
@@ -895,7 +895,7 @@ void SEASON3B::CNewUIChatLogWindow::SeparateText(IN const type_string& strID, IN
                                                  MESSAGE_TYPE MsgType, OUT type_string& strText1,
                                                  OUT type_string& strText2)
 {
-    g_pRenderText->SetFont(MsgType == TYPE_GM_MESSAGE ? g_hFontBold : g_hFont);
+    g_pRenderText->SetFont(MsgType == TYPE_GM_MESSAGE ? g_hFontChatBold : g_hFontChat);
     int max_first_line_size = CLIENT_WIDTH;
     if (!strID.empty())
     {
@@ -1106,7 +1106,7 @@ bool SEASON3B::CNewUISystemLogWindow::RenderMessages()
         fRenderPosY += FONT_LEADING;
     }
 
-    g_pRenderText->SetFont(g_hFont);
+    g_pRenderText->SetFont(g_hFontChat);
     m_iRowHeight = std::max(1, static_cast<int>(g_pRenderText->MeasureText(L"Q", 1).cy * 1.2f));
 
     EnableAlphaTest();

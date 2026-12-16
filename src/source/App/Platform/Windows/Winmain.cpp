@@ -15,8 +15,10 @@
 #elif defined(__APPLE__)
 #include <mach-o/dyld.h>
 #endif
+#include <algorithm>
 #include <clocale>
 #include <filesystem>
+#include <iterator>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -121,6 +123,8 @@ HFONT g_hFont = nullptr;
 HFONT g_hFontBold = nullptr;
 HFONT g_hFontBig = nullptr;
 HFONT g_hFixFont = nullptr;
+HFONT g_hFontChat = nullptr;
+HFONT g_hFontChatBold = nullptr;
 
 CTimer* g_pTimer = new CTimer(); // performance counter.
 bool Destroy = false;
@@ -510,6 +514,12 @@ void DestroyWindow()
 
     if (g_hFixFont)
         ::DeleteObject((HGDIOBJ)g_hFixFont);
+
+    if (g_hFontChat)
+        ::DeleteObject((HGDIOBJ)g_hFontChat);
+
+    if (g_hFontChatBold)
+        ::DeleteObject((HGDIOBJ)g_hFontChatBold);
 
     ReleaseCharacters();
 
@@ -1666,6 +1676,8 @@ bool RegisterBundledFonts()
     }
     if (!registerPath(kBundledFixedFont.regular))
         return false;
+    if (!registerPath(kBundledChatFont.regular) || !registerPath(kBundledChatFont.bold))
+        return false;
 #endif
     return true;
 }
@@ -1680,6 +1692,8 @@ void UnregisterBundledFonts()
         RemoveFontResourceExW(BundledFontFullPath(font.bold).c_str(), FR_PRIVATE, nullptr);
     }
     RemoveFontResourceExW(BundledFontFullPath(kBundledFixedFont.regular).c_str(), FR_PRIVATE, nullptr);
+    RemoveFontResourceExW(BundledFontFullPath(kBundledChatFont.regular).c_str(), FR_PRIVATE, nullptr);
+    RemoveFontResourceExW(BundledFontFullPath(kBundledChatFont.bold).c_str(), FR_PRIVATE, nullptr);
 #endif
 }
 
@@ -1699,27 +1713,30 @@ HFONT CreateUIFont(int size, int weight)
 
 bool CreateNewFonts(FontSizes sizes)
 {
-    HFONT normal = CreateUIFont(sizes.normal, FW_NORMAL);
-    HFONT bold = CreateUIFont(sizes.normal, FW_SEMIBOLD);
-    HFONT big = CreateUIFont(sizes.big, FW_SEMIBOLD);
-    HFONT fixed = CreateFontForFamily(sizes.fixed, FW_NORMAL, kBundledFixedFont.family);
-    if (!normal || !bold || !big || !fixed)
+    HFONT fonts[] = {
+        CreateUIFont(sizes.normal, FW_NORMAL),
+        CreateUIFont(sizes.normal, FW_SEMIBOLD),
+        CreateUIFont(sizes.big, FW_SEMIBOLD),
+        CreateFontForFamily(sizes.fixed, FW_NORMAL, kBundledFixedFont.family),
+        CreateFontForFamily(sizes.normal, FW_NORMAL, kBundledChatFont.family),
+        CreateFontForFamily(sizes.normal, FW_SEMIBOLD, kBundledChatFont.family),
+    };
+    if (std::find(std::begin(fonts), std::end(fonts), nullptr) != std::end(fonts))
     {
-        if (normal)
-            DeleteObject(normal);
-        if (bold)
-            DeleteObject(bold);
-        if (big)
-            DeleteObject(big);
-        if (fixed)
-            DeleteObject(fixed);
+        for (HFONT font : fonts)
+        {
+            if (font)
+                DeleteObject(font);
+        }
         return false;
     }
 
-    g_hFont = normal;
-    g_hFontBold = bold;
-    g_hFontBig = big;
-    g_hFixFont = fixed;
+    g_hFont = fonts[0];
+    g_hFontBold = fonts[1];
+    g_hFontBig = fonts[2];
+    g_hFixFont = fonts[3];
+    g_hFontChat = fonts[4];
+    g_hFontChatBold = fonts[5];
     return true;
 }
 
@@ -1758,6 +1775,8 @@ void ReinitializeFonts()
     HFONT hOldFontBold = g_hFontBold;
     HFONT hOldFontBig = g_hFontBig;
     HFONT hOldFixFont = g_hFixFont;
+    HFONT hOldFontChat = g_hFontChat;
+    HFONT hOldFontChatBold = g_hFontChatBold;
 
     const FontSizes sizes = CalculateFontSizes();
     if (!CreateNewFonts(sizes))
@@ -1775,6 +1794,10 @@ void ReinitializeFonts()
         DeleteObject(hOldFontBig);
     if (hOldFixFont)
         DeleteObject(hOldFixFont);
+    if (hOldFontChat)
+        DeleteObject(hOldFontChat);
+    if (hOldFontChatBold)
+        DeleteObject(hOldFontChatBold);
 
     CInput::Instance().Create(g_hWnd, WindowWidth, WindowHeight);
     RefreshInventoryEquipmentSlots();
