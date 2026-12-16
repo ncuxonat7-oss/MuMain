@@ -17,6 +17,8 @@ enum class SdlTtfFontRole : std::size_t
     Bold,
     Big,
     Fixed,
+    Chat,
+    ChatBold,
 };
 
 // The SDL_ttf fonts of every UI text role: the selected family (normal, bold,
@@ -25,7 +27,7 @@ enum class SdlTtfFontRole : std::size_t
 class SdlTtfFontSet final
 {
 public:
-    static constexpr std::size_t kRoleCount = 4;
+    static constexpr std::size_t kRoleCount = 6;
 
     SdlTtfFontSet() = default;
     ~SdlTtfFontSet();

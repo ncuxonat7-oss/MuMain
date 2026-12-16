@@ -62,6 +62,8 @@ extern HFONT     g_hFont;
 extern HFONT     g_hFontBold;
 extern HFONT     g_hFontBig;
 extern HFONT     g_hFixFont;
+extern HFONT     g_hFontChat;
+extern HFONT     g_hFontChatBold;
 extern bool      Destroy;
 extern int       RandomTable[];
 

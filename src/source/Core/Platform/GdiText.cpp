@@ -130,6 +130,8 @@ namespace
     {
         if (family == kBundledFixedFont.family)
             return ResolveBundledFontPath(bold ? kBundledFixedFont.bold : kBundledFixedFont.regular).string();
+        if (family == kBundledChatFont.family)
+            return ResolveBundledFontPath(bold ? kBundledChatFont.bold : kBundledChatFont.regular).string();
         for (const auto& e : kBundledFonts)
             if (family == e.family)
                 return ResolveBundledFontPath(bold ? e.bold : e.regular).string();

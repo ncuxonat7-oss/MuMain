@@ -208,6 +208,17 @@ void CUIRenderTextSDLTtf::SetFont(HFONT font)
         m_activeFont = renderer.GetTtfFontFixed();
         m_activeRole = UI::Scaling::FontRole::Fixed;
     }
+    else if (font == g_hFontChat)
+    {
+        // Chat faces scale like the normal and bold roles they stand in for.
+        m_activeFont = renderer.GetTtfFontChat();
+        m_activeRole = UI::Scaling::FontRole::Normal;
+    }
+    else if (font == g_hFontChatBold)
+    {
+        m_activeFont = renderer.GetTtfFontChatBold();
+        m_activeRole = UI::Scaling::FontRole::Bold;
+    }
     else
     {
         m_activeFont = renderer.GetTtfFont();

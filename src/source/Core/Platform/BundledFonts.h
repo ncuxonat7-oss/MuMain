@@ -31,6 +31,10 @@ inline constexpr BundledFont kBundledFonts[] = {
 };
 
 inline constexpr std::string_view kDefaultBundledFontFamily = "DejaVu Sans";
+// Compact face for the chat, the system log and centre notices only (owner's
+// choice 16.12.2026); every other UI text keeps the selected family.
+inline constexpr BundledFont kBundledChatFont{"Roboto Condensed", "fonts/RobotoCondensed-Regular.ttf",
+                                              "fonts/RobotoCondensed-SemiBold.ttf"};
 inline constexpr BundledFont kBundledFixedFont{
     "Cousine", "fonts/Cousine-Regular.ttf", "fonts/Cousine-Regular.ttf"};
 // Missing-glyph fallbacks behind every SDL_ttf role, in the order SDL_ttf tries
